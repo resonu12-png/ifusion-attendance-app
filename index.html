@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WorkStamp" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <title>WorkStamp - Timestamp Camera & Attendance</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #131b2c;
+      --surface2: #1f2b42;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 72px;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .status-pill.on {
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .status-pill.on .dot { background: #10b981; animation: pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .install-banner {
+      display: none;
+      margin: 10px 12px 0;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      border-radius: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .install-banner button {
+      background: #fff;
+      color: #090d16;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 12px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Viewfinder (Exact 3:4 Portrait Camera Ratio) */
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #02040a;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    video#video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    video#video.mirrored { transform: scaleX(-1); }
+
+    .cam-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      background: #02040a;
+      z-index: 6;
+    }
+
+    .cam-controls-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 5;
+    }
+    .cam-btn-group { display: flex; gap: 6px; align-items: center; }
+    .icon-chip {
+      background: rgba(9, 13, 22, 0.68);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .icon-chip.active { background: rgba(59, 130, 246, 0.85); border-color: rgba(147, 197, 253, 0.5); }
+    .icon-chip.gps-ok { background: rgba(16, 185, 129, 0.78); border-color: rgba(110, 231, 183, 0.5); }
+    .icon-chip.gps-spin { background: rgba(245, 158, 11, 0.82); color: #090d16; }
+
+    /* Authentic Timestamp Camera Bottom-Right Overlay */
+    .ts-overlay {
+      position: absolute;
+      right: 2.2%;
+      bottom: 1.8%;
+      text-align: right;
+      color: #ffffff;
+      font-family: 'Roboto', sans-serif;
+      font-weight: 400;
+      line-height: 1.28;
+      letter-spacing: 0.1px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 4px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      max-width: 92%;
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .ts-overlay div:empty { display: none; }
+
+    /* Punch Buttons */
+    .punch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-in { background: var(--green); color: #022c22; }
+    .btn-out { background: var(--red); color: #fff; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--surface2); color: #fff; }
+    .btn-sm { padding: 8px 11px; font-size: 12px; border-radius: 9px; font-weight: 600; }
+
+    /* GPS Status Bar & Location Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-top: 12px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .card-head h2 { font-size: 14px; font-weight: 700; }
+    .gps-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(9, 13, 22, 0.55);
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+    .gps-meta .acc { color: #34d399; font-weight: 600; }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .field input, .field select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+    }
+    .field input:focus { border-color: var(--primary); }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 8px;
+      text-align: center;
+    }
+    .stat-val { font-size: 17px; font-weight: 700; color: #fff; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Records List */
+    .record-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .rec-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .rec-date { font-weight: 700; font-size: 14px; }
+    .rec-dur {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+    }
+    .rec-dur.active { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .rec-times {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 13px;
+      background: var(--bg);
+      padding: 9px;
+      border-radius: 9px;
+    }
+    .rec-loc { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+    .rec-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+    .thumb-btn {
+      background: var(--surface2);
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .thumb-btn.del { background: rgba(239, 68, 68, 0.18); color: #fca5a5; margin-left: auto; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 50;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+    .nav-btn span.ico { font-size: 19px; line-height: 1; }
+
+    /* Modals */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .modal-box img {
+      width: 100%;
+      border-radius: 10px;
+      margin: 10px 0;
+      display: block;
+    }
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #022c22;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 130;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+    .toast.err { background: #ef4444; color: #fff; }
+    .empty-state { text-align: center; padding: 30px 14px; color: var(--muted); font-size: 14px; }
+    .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 11px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icon-192.png" alt="WorkStamp" />
+      <div>
+        <h1>WorkStamp</h1>
+        <small>Timestamp & Attendance</small>
+      </div>
+    </div>
+    <div id="dutyPill" class="status-pill">
+      <span class="dot"></span>
+      <span id="dutyText">Off Duty</span>
+    </div>
+  </header>
+
+  <div id="installBanner" class="install-banner">
+    <span><strong>Install WorkStamp App</strong> on Home Screen</span>
+    <button id="installBtn">Install</button>
+  </div>
+
+  <div id="toast" class="toast">Saved!</div>
+
+  <main>
+    <!-- TAB 1: CAMERA -->
+    <section id="tab-camera" class="tab-panel active">
+      <div class="cam-wrap" id="camWrap">
+        <video id="video" autoplay playsinline muted class="mirrored"></video>
+
+        <div id="camPlaceholder" class="cam-placeholder">
+          <div style="font-size:32px;">📷</div>
+          <div id="camMsg">Camera start kar rahe hain...</div>
+          <button class="btn btn-primary btn-sm" onclick="startCamera()">Start Camera</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            Upload Photo
+            <input type="file" id="fallbackUpload" accept="image/*" capture="user" hidden onchange="handleFallbackUpload(event)" />
+          </label>
+        </div>
+
+        <div class="cam-controls-top">
+          <div class="cam-btn-group">
+            <button class="icon-chip" onclick="switchCamera()" title="Flip Camera">🔄 Flip</button>
+            <button id="mirrorBtn" class="icon-chip active" onclick="toggleMirror()" title="Mirror Selfie">🪞 Mirror</button>
+          </div>
+          <div class="cam-btn-group">
+            <button id="camGpsChip" class="icon-chip" onclick="detectGPS(true)" title="Fetch Live GPS">📍 GPS</button>
+            <label class="icon-chip" style="cursor:pointer;" title="Upload Gallery Photo">
+              📁
+              <input type="file" id="quickUpload" accept="image/*" hidden onchange="handleFallbackUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Exact Timestamp Camera 5-line Overlay -->
+        <div class="ts-overlay" id="liveOverlay">
+          <div id="ovTime">5 Dec 2026 09:14:10</div>
+          <div id="ovLine1"></div>
+          <div id="ovLine2"></div>
+          <div id="ovLine3"></div>
+          <div id="ovLine4"></div>
+        </div>
+      </div>
+
+      <div class="punch-grid">
+        <button class="btn btn-in" onclick="capturePunch('IN')">🟢 Punch IN</button>
+        <button class="btn btn-out" onclick="capturePunch('OUT')">🔴 Punch OUT</button>
+      </div>
+
+      <!-- Location Card -->
+      <div class="card">
+        <div class="card-head">
+          <h2>📍 Live Timestamp Location</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" id="lockLocBtn" onclick="toggleLocationLock()">🔓 Unlocked</button>
+            <button class="btn btn-primary btn-sm" id="gpsBtn" onclick="detectGPS(true)">Refresh GPS</button>
+          </div>
+        </div>
+
+        <div class="gps-meta">
+          <span id="gpsStatusText">GPS ready — tap Refresh GPS</span>
+          <span id="gpsAccText" class="acc"></span>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label>Line 1: Road / Area</label>
+            <input type="text" id="locRoad" placeholder="e.g. Joraphatak Road" oninput="saveLocationSettings()" />
+          </div>
+          <div class="field">
+            <label>Line 2: City / Town</label>
+            <input type="text" id="locCity" placeholder="e.g. Dhanbad" oninput="saveLocationSettings()" />
+          </div>
+          <div class="field">
+            <label>Line 3: Division / District</label>
+            <input type="text" id="locDiv" placeholder="e.g. North Chotanagpur Division" oninput="saveLocationSettings()" />
+          </div>
+          <div class="field">
+            <label>Line 4: State</label>
+            <input type="text" id="locState" placeholder="e.g. Jharkhand" oninput="saveLocationSettings()" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RECORDS -->
+    <section id="tab-records" class="tab-panel">
+      <div class="card" style="margin-top:0;">
+        <div class="card-head">
+          <h2>📊 Monthly Attendance</h2>
+          <button class="btn btn-secondary btn-sm" onclick="openManualModal()">+ Manual Entry</button>
+        </div>
+        <div class="field">
+          <label>Select Month</label>
+          <input type="month" id="monthFilter" onchange="renderRecords()" />
+        </div>
+        <div class="export-row">
+          <button class="btn btn-in btn-sm" onclick="exportExcel()">📥 Excel (.xlsx)</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📄 CSV File</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-val" id="stDays">0</div>
+          <div class="stat-lbl">Days Worked</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stHours">0h 0m</div>
+          <div class="stat-lbl">Total Hours</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stAvg">0h 0m</div>
+          <div class="stat-lbl">Daily Avg</div>
+        </div>
+      </div>
+
+      <div id="recordsList"></div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card" style="margin-top:0;">
+        <div class="card-head"><h2>⚙️ Timestamp & App Settings</h2></div>
+        <div class="field-grid">
+          <div class="field full">
+            <label>Employee Name (Excel Report)</label>
+            <input type="text" id="empName" placeholder="Your Name" oninput="saveAppPrefs()" />
+          </div>
+          <div class="field">
+            <label>Standard Shift (Hours)</label>
+            <input type="number" id="shiftHours" value="8" min="1" max="24" step="0.5" oninput="saveAppPrefs()" />
+          </div>
+          <div class="field">
+            <label>Timestamp Text Size</label>
+            <select id="stampSize" onchange="saveAppPrefs(); syncOverlayFontSize();">
+              <option value="0.036">Small</option>
+              <option value="0.041" selected>Exact Match (Default)</option>
+              <option value="0.046">Large</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Auto-Save Photo to Phone</label>
+            <select id="autoDownload" onchange="saveAppPrefs()">
+              <option value="yes">Yes — Auto Download JPG on Punch</option>
+              <option value="no">No — Preview First</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>💾 Backup & Restore</h2></div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:11px; line-height:1.4;">
+          Apne attendance records aur photos ka JSON backup save rakhein ya naye phone me restore karein.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="backupJSON()">⬇️ Backup</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            ⬆️ Restore
+            <input type="file" accept=".json" hidden onchange="restoreJSON(event)" />
+          </label>
+          <button class="btn btn-out btn-sm" onclick="clearAllData()">🗑️ Clear All</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="camera" onclick="switchTab('camera', this)">
+      <span class="ico">📷</span><span>Camera</span>
+    </button>
+    <button class="nav-btn" data-tab="records" onclick="switchTab('records', this)">
+      <span class="ico">📋</span><span>Records</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
+      <span class="ico">⚙️</span><span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- PHOTO PREVIEW MODAL -->
+  <div id="photoModal" class="modal-bg">
+    <div class="modal-box">
+      <div class="card-head">
+        <h2 id="photoModalTitle">Stamped Photo</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('photoModal')">✕</button>
+      </div>
+      <img id="photoPreviewImg" src="" alt="Preview" />
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-in btn-sm" style="flex:1;" id="downloadPhotoBtn">⬇️ Save JPG</button>
+        <button class="btn btn-primary btn-sm" style="flex:1;" id="sharePhotoBtn" onclick="shareCurrentPhoto()">📤 Share</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('photoModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANUAL ENTRY MODAL -->
+  <div id="manualModal" class="modal-bg">
+    <div class="modal-box">
+      <div class="card-head">
+        <h2 id="manualTitle">Manual Attendance Entry</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('manualModal')">✕</button>
+      </div>
+      <input type="hidden" id="editRecId" />
+      <div class="field-grid">
+        <div class="field full">
+          <label>Date</label>
+          <input type="date" id="mDate" />
+        </div>
+        <div class="field">
+          <label>Punch IN Time</label>
+          <input type="time" id="mIn" step="1" />
+        </div>
+        <div class="field">
+          <label>Punch OUT Time</label>
+          <input type="time" id="mOut" step="1" />
+        </div>
+        <div class="field full">
+          <label>Location</label>
+          <input type="text" id="mLoc" placeholder="Joraphatak Road, Dhanbad, Jharkhand" />
+        </div>
+      </div>
+      <div style="display:flex; gap:9px; margin-top:14px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="saveManualEntry()">Save Record</button>
+        <button class="btn btn-secondary" onclick="closeModal('manualModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD ACTION MODAL -->
+  <div id="uploadModal" class="modal-bg">
+    <div class="modal-box">
+      <div class="card-head">
+        <h2>Stamp Uploaded Photo As:</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('uploadModal')">✕</button>
+      </div>
+      <img id="uploadRawPreview" src="" alt="Uploaded" />
+      <div class="punch-grid">
+        <button class="btn btn-in" onclick="processUploadedPunch('IN')">🟢 Punch IN</button>
+        <button class="btn btn-out" onclick="processUploadedPunch('OUT')">🔴 Punch OUT</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="workCanvas" style="display:none;"></canvas>
+
+  <script>
+    // ---------- STATE & INDEXEDDB ----------
+    let db = null;
+    let stream = null;
+    let facingMode = 'user';
+    let isMirrored = true;
+    let isLocationLocked = false;
+    let deferredPrompt = null;
+    let pendingUploadImg = null;
+    let currentPreviewDataUrl = '';
+    let currentPreviewFilename = 'workstamp.jpg';
+    let gpsWatchId = null;
+
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    // Jharkhand & neighboring Indian division helper (matches Android Geocoder SubAdminArea)
+    const JH_DIVISIONS = {
+      'dhanbad': 'North Chotanagpur Division',
+      'bokaro': 'North Chotanagpur Division',
+      'giridih': 'North Chotanagpur Division',
+      'hazaribagh': 'North Chotanagpur Division',
+      'hazaribag': 'North Chotanagpur Division',
+      'ramgarh': 'North Chotanagpur Division',
+      'koderma': 'North Chotanagpur Division',
+      'chatra': 'North Chotanagpur Division',
+      'ranchi': 'South Chotanagpur Division',
+      'gumla': 'South Chotanagpur Division',
+      'khunti': 'South Chotanagpur Division',
+      'lohardaga': 'South Chotanagpur Division',
+      'simdega': 'South Chotanagpur Division',
+      'deoghar': 'Santhal Pargana Division',
+      'dumka': 'Santhal Pargana Division',
+      'jamtara': 'Santhal Pargana Division',
+      'godda': 'Santhal Pargana Division',
+      'pakur': 'Santhal Pargana Division',
+      'sahibganj': 'Santhal Pargana Division',
+      'east singhbhum': 'Kolhan Division',
+      'jamshedpur': 'Kolhan Division',
+      'west singhbhum': 'Kolhan Division',
+      'seraikela kharsawan': 'Kolhan Division',
+      'palamu': 'Palamu Division',
+      'garhwa': 'Palamu Division',
+      'latehar': 'Palamu Division'
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('WorkStampDB', 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('records')) {
+            d.createObjectStore('records', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    function dbGetAll() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('records', 'readonly');
+        const req = tx.objectStore('records').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = reject;
+      });
+    }
+    function dbPut(rec) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('records', 'readwrite');
+        tx.objectStore('records').put(rec);
+        tx.oncomplete = resolve;
+        tx.onerror = reject;
+      });
+    }
+    function dbDelete(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('records', 'readwrite');
+        tx.objectStore('records').delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = reject;
+      });
+    }
+    function dbClear() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('records', 'readwrite');
+        tx.objectStore('records').clear();
+        tx.oncomplete = resolve;
+        tx.onerror = reject;
+      });
+    }
+
+    // ---------- HELPERS ----------
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function formatStampDate(d) {
+      return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+    function formatYMD(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function formatHMS(d) {
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return '0h 0m';
+      const totalMin = Math.floor(ms / 60000);
+      return `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`;
+    }
+    function formatTimer(ms) {
+      if (!ms || ms < 0) return '00:00:00';
+      const s = Math.floor(ms / 1000);
+      return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+    }
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.toggle('err', isErr);
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+    }
+
+    // ---------- SETTINGS & OVERLAY SCALING ----------
+    function loadSettings() {
+      const loc = JSON.parse(localStorage.getItem('ws_loc_v2') || '{}');
+      document.getElementById('locRoad').value = loc.road ?? 'Joraphatak Road';
+      document.getElementById('locCity').value = loc.city ?? 'Dhanbad';
+      document.getElementById('locDiv').value = loc.div ?? 'North Chotanagpur Division';
+      document.getElementById('locState').value = loc.state ?? 'Jharkhand';
+      isLocationLocked = !!loc.locked;
+      updateLockUI();
+
+      const prefs = JSON.parse(localStorage.getItem('ws_prefs_v2') || '{}');
+      document.getElementById('empName').value = prefs.empName ?? '';
+      document.getElementById('shiftHours').value = prefs.shiftHours ?? '8';
+      document.getElementById('stampSize').value = prefs.stampSize ?? '0.041';
+      document.getElementById('autoDownload').value = prefs.autoDownload ?? 'yes';
+
+      updateOverlayLines();
+      syncOverlayFontSize();
+    }
+
+    function saveLocationSettings() {
+      const loc = {
+        road: document.getElementById('locRoad').value.trim(),
+        city: document.getElementById('locCity').value.trim(),
+        div: document.getElementById('locDiv').value.trim(),
+        state: document.getElementById('locState').value.trim(),
+        locked: isLocationLocked
+      };
+      localStorage.setItem('ws_loc_v2', JSON.stringify(loc));
+      updateOverlayLines();
+    }
+
+    function saveAppPrefs() {
+      const prefs = {
+        empName: document.getElementById('empName').value.trim(),
+        shiftHours: document.getElementById('shiftHours').value || '8',
+        stampSize: document.getElementById('stampSize').value || '0.041',
+        autoDownload: document.getElementById('autoDownload').value
+      };
+      localStorage.setItem('ws_prefs_v2', JSON.stringify(prefs));
+    }
+
+    function toggleLocationLock() {
+      isLocationLocked = !isLocationLocked;
+      updateLockUI();
+      saveLocationSettings();
+      showToast(isLocationLocked ? 'Location locked (GPS auto-change off)' : 'Location unlocked');
+    }
+
+    function updateLockUI() {
+      const btn = document.getElementById('lockLocBtn');
+      btn.textContent = isLocationLocked ? '🔒 Locked' : '🔓 Unlocked';
+    }
+
+    function getLocationLines() {
+      const raw = [
+        document.getElementById('locRoad').value.trim(),
+        document.getElementById('locCity').value.trim(),
+        document.getElementById('locDiv').value.trim(),
+        document.getElementById('locState').value.trim()
+      ].filter(Boolean);
+      // Avoid exact consecutive duplicates
+      const out = [];
+      for (const line of raw) {
+        if (!out.length || out[out.length - 1].toLowerCase() !== line.toLowerCase()) {
+          out.push(line);
+        }
+      }
+      return out;
+    }
+
+    function updateOverlayLines() {
+      document.getElementById('ovLine1').textContent = document.getElementById('locRoad').value.trim();
+      document.getElementById('ovLine2').textContent = document.getElementById('locCity').value.trim();
+      document.getElementById('ovLine3').textContent = document.getElementById('locDiv').value.trim();
+      document.getElementById('ovLine4').textContent = document.getElementById('locState').value.trim();
+    }
+
+    function syncOverlayFontSize() {
+      const wrap = document.getElementById('camWrap');
+      const ov = document.getElementById('liveOverlay');
+      if (!wrap || !ov) return;
+      const factor = parseFloat(document.getElementById('stampSize').value || '0.041');
+      const px = Math.max(12, Math.round(wrap.clientWidth * factor));
+      ov.style.fontSize = px + 'px';
+    }
+    window.addEventListener('resize', syncOverlayFontSize);
+
+    // ---------- MULTI-PROVIDER HIGH-ACCURACY GPS ENGINE ----------
+    function cleanPlaceName(str) {
+      if (!str) return '';
+      return String(str).replace(/\s+/g, ' ').trim();
+    }
+
+    function findIndianDivision(adminList, districtHint, cityHint) {
+      // 1. Check BigDataCloud administrative hierarchy for explicit "Division"
+      if (Array.isArray(adminList)) {
+        for (const item of adminList) {
+          if (item && item.name && /division/i.test(item.name)) {
+            return cleanPlaceName(item.name);
+          }
+        }
+      }
+      // 2. Check Jharkhand district -> division mapping
+      const candidates = [districtHint, cityHint].filter(Boolean).map(s => s.toLowerCase().replace(/\s*district$/i, '').trim());
+      for (const c of candidates) {
+        if (JH_DIVISIONS[c]) return JH_DIVISIONS[c];
+      }
+      // 3. Fallback to clean district name (only if different from city)
+      if (districtHint) {
+        const cleanDist = cleanPlaceName(districtHint);
+        if (!cityHint || cleanDist.toLowerCase() !== cityHint.toLowerCase()) {
+          return cleanDist;
+        }
+      }
+      return '';
+    }
+
+    async function reverseGeocodeAccurate(lat, lon) {
+      const fetchJson = async (url, timeoutMs = 7000) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } finally {
+          clearTimeout(tid);
+        }
+      };
+
+      // Run 3 free CORS-safe geocoders in parallel so Road + City + Division + State are ALL accurate
+      const [bdcRes, nomRes, phoRes] = await Promise.allSettled([
+        fetchJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`),
+        fetchJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=en`),
+        fetchJson(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`)
+      ]);
+
+      const bdc = bdcRes.status === 'fulfilled' ? bdcRes.value : null;
+      const nom = nomRes.status === 'fulfilled' ? nomRes.value : null;
+      const pho = (phoRes.status === 'fulfilled' && phoRes.value && phoRes.value.features && phoRes.value.features[0])
+        ? phoRes.value.features[0].properties
+        : null;
+
+      if (!bdc && !nom && !pho) {
+        throw new Error('Internet ya geocoding service reachable nahi hai');
+      }
+
+      const na = (nom && nom.address) ? nom.address : {};
+      const adminList = (bdc && bdc.localityInfo && bdc.localityInfo.administrative) ? bdc.localityInfo.administrative : [];
+
+      // Line 4: State
+      const state = cleanPlaceName(
+        (bdc && bdc.principalSubdivision) || na.state || (pho && pho.state) || ''
+      );
+
+      // Line 2: City / Town
+      const city = cleanPlaceName(
+        na.city || na.town || (bdc && bdc.city) || (pho && pho.city) || na.county || na.state_district || ''
+      );
+
+      // Line 1: Exact Road / Street / Locality (priority: actual Road name, then Locality/Suburb)
+      let road = cleanPlaceName(
+        na.road ||
+        (pho && pho.street) ||
+        na.pedestrian ||
+        na.residential ||
+        na.neighbourhood ||
+        na.suburb ||
+        na.quarter ||
+        (pho && (pho.locality || pho.district || pho.name)) ||
+        (bdc && bdc.locality) ||
+        na.village ||
+        ''
+      );
+      // If road accidentally equals city, try neighbourhood/suburb/locality instead
+      if (road && city && road.toLowerCase() === city.toLowerCase()) {
+        road = cleanPlaceName(na.neighbourhood || na.suburb || na.quarter || (bdc && bdc.locality) || road);
+      }
+
+      // Line 3: Division / District
+      const distRaw = cleanPlaceName(
+        na.state_district ||
+        (adminList.find(x => x.adminLevel === 5) || {}).name ||
+        na.county ||
+        (pho && pho.county) ||
+        ''
+      );
+      const div = findIndianDivision(adminList, distRaw, city);
+
+      return { road, city, div, state };
+    }
+
+    function getAccurateCoords() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('Device me GPS support nahi hai'));
+          return;
+        }
+        if (gpsWatchId !== null) {
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+        }
+
+        let bestPos = null;
+        let settled = false;
+
+        const finish = (pos, err) => {
+          if (settled) return;
+          settled = true;
+          if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+          }
+          clearTimeout(maxTimer);
+          if (pos) resolve(pos);
+          else reject(err || new Error('GPS signal nahi mila'));
+        };
+
+        // Give GPS up to 6.5s to refine accuracy down to <= 35 meters
+        const maxTimer = setTimeout(() => {
+          if (bestPos) finish(bestPos);
+          else {
+            // One last fallback attempt with lower accuracy
+            navigator.geolocation.getCurrentPosition(
+              (p) => finish(p),
+              (e) => finish(null, e),
+              { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 }
+            );
+          }
+        }, 6500);
+
+        gpsWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
+              bestPos = pos;
+              document.getElementById('gpsAccText').textContent = `±${Math.round(pos.coords.accuracy)}m`;
+            }
+            if (pos.coords.accuracy <= 35) {
+              finish(pos);
+            }
+          },
+          (err) => {
+            if (bestPos) finish(bestPos);
+            else if (err.code === 1) finish(null, new Error('Location permission denied — Chrome settings me Allow karein'));
+          },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+        );
+      });
+    }
+
+    async function detectGPS(manualTrigger = false) {
+      if (isLocationLocked && !manualTrigger) return;
+      if (isLocationLocked && manualTrigger) {
+        showToast('Location locked hai — pehle Unlock karein', true);
+        return;
+      }
+
+      const btn = document.getElementById('gpsBtn');
+      const chip = document.getElementById('camGpsChip');
+      const statusTxt = document.getElementById('gpsStatusText');
+
+      btn.textContent = 'Locating...';
+      btn.disabled = true;
+      chip.className = 'icon-chip gps-spin';
+      chip.textContent = '📍 Finding...';
+      statusTxt.textContent = 'High-accuracy GPS lock kar rahe hain...';
+
+      try {
+        const pos = await getAccurateCoords();
+        const { latitude, longitude, accuracy } = pos.coords;
+        document.getElementById('gpsAccText').textContent = `GPS ±${Math.round(accuracy)}m`;
+        statusTxt.textContent = `Address fetch ho raha hai (${latitude.toFixed(5)}, ${longitude.toFixed(5)})...`;
+
+        const addr = await reverseGeocodeAccurate(latitude, longitude);
+
+        if (addr.road || addr.city || addr.state) {
+          document.getElementById('locRoad').value = addr.road || '';
+          document.getElementById('locCity').value = addr.city || '';
+          document.getElementById('locDiv').value = addr.div || '';
+          document.getElementById('locState').value = addr.state || '';
+        }
+
+        saveLocationSettings();
+        chip.className = 'icon-chip gps-ok';
+        chip.textContent = '📍 GPS Live';
+        statusTxt.textContent = `Updated (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`;
+        if (manualTrigger) showToast('Exact GPS location updated!');
+      } catch (err) {
+        chip.className = 'icon-chip';
+        chip.textContent = '📍 GPS';
+        statusTxt.textContent = err.message || 'GPS fail — HTTPS aur Location ON check karein';
+        if (manualTrigger) showToast(err.message || 'GPS detect nahi hua', true);
+      } finally {
+        btn.textContent = 'Refresh GPS';
+        btn.disabled = false;
+      }
+    }
+
+    // ---------- CAMERA & PIXEL-EXACT 3:4 CAPTURE ----------
+    async function startCamera() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      const ph = document.getElementById('camPlaceholder');
+      const msg = document.getElementById('camMsg');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 1440 }, height: { ideal: 1920 } },
+          audio: false
+        });
+        const v = document.getElementById('video');
+        v.srcObject = stream;
+        v.onloadedmetadata = () => syncOverlayFontSize();
+        ph.style.display = 'none';
+        syncOverlayFontSize();
+      } catch (err) {
+        ph.style.display = 'flex';
+        msg.textContent = 'Camera permission allow karein (HTTPS link zaroori hai)';
+      }
+    }
+
+    function switchCamera() {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      isMirrored = (facingMode === 'user');
+      applyMirrorUI();
+      startCamera();
+    }
+
+    function toggleMirror() {
+      isMirrored = !isMirrored;
+      applyMirrorUI();
+    }
+
+    function applyMirrorUI() {
+      document.getElementById('video').classList.toggle('mirrored', isMirrored);
+      document.getElementById('mirrorBtn').classList.toggle('active', isMirrored);
+    }
+
+    // Crops video to exact 3:4 portrait matching live viewfinder & stamps crisp Timestamp Camera text
+    function drawStampedImage(sourceEl, srcW, srcH, mirror, cropTo34 = true) {
+      const canvas = document.getElementById('workCanvas');
+      let sx = 0, sy = 0, sw = srcW, sh = srcH;
+      let outW, outH;
+
+      if (cropTo34) {
+        const targetRatio = 3 / 4;
+        const srcRatio = srcW / srcH;
+        if (srcRatio > targetRatio) {
+          sw = Math.round(srcH * targetRatio);
+          sx = Math.round((srcW - sw) / 2);
+        } else {
+          sh = Math.round(srcW / targetRatio);
+          sy = Math.round((srcH - sh) / 2);
+        }
+        outW = 1080;
+        outH = 1440;
+      } else {
+        const maxDim = 1440;
+        const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+        outW = Math.round(srcW * scale);
+        outH = Math.round(srcH * scale);
+      }
+
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+
+      ctx.save();
+      if (mirror) {
+        ctx.translate(outW, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
+      ctx.restore();
+
+      // Authentic Timestamp Camera Watermark (Roboto 400, crisp white, subtle tight drop shadow)
+      const now = new Date();
+      const lines = [formatStampDate(now), ...getLocationLines()];
+      const factor = parseFloat(document.getElementById('stampSize').value || '0.041');
+      const fontSize = Math.max(22, Math.round(outW * factor));
+      const lineHeight = Math.round(fontSize * 1.28);
+      const padX = Math.round(outW * 0.022);
+      const padY = Math.round(outH * 0.018);
+
+      ctx.save();
+      ctx.font = `400 ${fontSize}px 'Roboto', 'Noto Sans', Arial, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+
+      for (let i = 0; i < lines.length; i++) {
+        const text = lines[lines.length - 1 - i];
+        const y = outH - padY - (i * lineHeight);
+        // Subtle crisp outline + tight shadow matching native Timestamp Camera
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = Math.max(2, Math.round(fontSize * 0.09));
+        ctx.shadowOffsetX = 1;
+        ctx.shadowOffsetY = 1;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.lineWidth = Math.max(1.5, +(fontSize * 0.045).toFixed(1));
+        ctx.strokeText(text, outW - padX, y);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, outW - padX, y);
+      }
+      ctx.restore();
+
+      return { dataUrl: canvas.toDataURL('image/jpeg', 0.92), now };
+    }
+
+    async function capturePunch(type) {
+      const v = document.getElementById('video');
+      if (!stream || !v.videoWidth) {
+        showToast('Pehle camera start karein ya Upload use karein', true);
+        return;
+      }
+      const { dataUrl, now } = drawStampedImage(v, v.videoWidth, v.videoHeight, isMirrored, true);
+      await savePunchRecord(type, now, dataUrl);
+    }
+
+    function handleFallbackUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          pendingUploadImg = img;
+          document.getElementById('uploadRawPreview').src = ev.target.result;
+          document.getElementById('uploadModal').classList.add('open');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    async function processUploadedPunch(type) {
+      if (!pendingUploadImg) return;
+      closeModal('uploadModal');
+      const { dataUrl, now } = drawStampedImage(
+        pendingUploadImg,
+        pendingUploadImg.naturalWidth,
+        pendingUploadImg.naturalHeight,
+        false,
+        false
+      );
+      pendingUploadImg = null;
+      await savePunchRecord(type, now, dataUrl);
+    }
+
+    async function savePunchRecord(type, now, photoDataUrl) {
+      const dateStr = formatYMD(now);
+      const timeStr = formatHMS(now);
+      const locStr = getLocationLines().join(', ');
+      const all = await dbGetAll();
+
+      let rec = null;
+      if (type === 'OUT') {
+        const openRecs = all.filter(r => r.inTs && !r.outTs).sort((a, b) => b.inTs - a.inTs);
+        if (openRecs.length > 0) {
+          rec = openRecs[0];
+          rec.outTime = timeStr;
+          rec.outTs = now.getTime();
+          rec.outPhoto = photoDataUrl;
+          rec.outLocation = locStr;
+          rec.durationMs = Math.max(0, rec.outTs - rec.inTs);
+        }
+      }
+
+      if (!rec) {
+        rec = {
+          id: 'rec_' + now.getTime(),
+          date: dateStr,
+          inTime: type === 'IN' ? timeStr : '',
+          inTs: type === 'IN' ? now.getTime() : null,
+          inPhoto: type === 'IN' ? photoDataUrl : '',
+          inLocation: type === 'IN' ? locStr : '',
+          outTime: type === 'OUT' ? timeStr : '',
+          outTs: type === 'OUT' ? now.getTime() : null,
+          outPhoto: type === 'OUT' ? photoDataUrl : '',
+          outLocation: type === 'OUT' ? locStr : '',
+          durationMs: 0
+        };
+      }
+
+      await dbPut(rec);
+      const fname = `IMG_${dateStr.replace(/-/g, '')}_${timeStr.replace(/:/g, '')}_${type}.jpg`;
+      showToast(type === 'IN' ? 'Punch IN Saved!' : 'Punch OUT Saved!');
+      await updateDutyStatus();
+
+      if (document.getElementById('autoDownload').value === 'yes') {
+        triggerDownload(photoDataUrl, fname);
+      }
+      openPhotoPreview(photoDataUrl, `${type === 'IN' ? 'Punch IN' : 'Punch OUT'} • ${formatStampDate(now)}`, fname);
+    }
+
+    function openPhotoPreview(dataUrl, title, filename) {
+      currentPreviewDataUrl = dataUrl;
+      currentPreviewFilename = filename;
+      document.getElementById('photoModalTitle').textContent = title;
+      document.getElementById('photoPreviewImg').src = dataUrl;
+      document.getElementById('downloadPhotoBtn').onclick = () => triggerDownload(currentPreviewDataUrl, currentPreviewFilename);
+      document.getElementById('sharePhotoBtn').style.display = navigator.share ? 'inline-flex' : 'none';
+      document.getElementById('photoModal').classList.add('open');
+    }
+
+    async function shareCurrentPhoto() {
+      try {
+        const res = await fetch(currentPreviewDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], currentPreviewFilename, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'WorkStamp Photo' });
+        } else {
+          triggerDownload(currentPreviewDataUrl, currentPreviewFilename);
+        }
+      } catch (e) {
+        // User cancelled share
+      }
+    }
+
+    function triggerDownload(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // ---------- LIVE CLOCK & DUTY TIMER ----------
+    let activeInTs = null;
+
+    async function updateDutyStatus() {
+      const all = await dbGetAll();
+      const open = all.filter(r => r.inTs && !r.outTs).sort((a, b) => b.inTs - a.inTs);
+      activeInTs = open.length ? open[0].inTs : null;
+      refreshDutyPill();
+    }
+
+    function refreshDutyPill() {
+      const pill = document.getElementById('dutyPill');
+      const txt = document.getElementById('dutyText');
+      if (activeInTs) {
+        pill.classList.add('on');
+        txt.textContent = 'On Duty ' + formatTimer(Date.now() - activeInTs);
+      } else {
+        pill.classList.remove('on');
+        txt.textContent = 'Off Duty';
+      }
+    }
+
+    setInterval(() => {
+      document.getElementById('ovTime').textContent = formatStampDate(new Date());
+      if (activeInTs) refreshDutyPill();
+    }, 1000);
+
+    // ---------- RECORDS & EXCEL EXPORT ----------
+    async function renderRecords() {
+      const monthVal = document.getElementById('monthFilter').value;
+      const all = await dbGetAll();
+      const filtered = all
+        .filter(r => !monthVal || (r.date && r.date.startsWith(monthVal)))
+        .sort((a, b) => (b.date + (b.inTime || '')).localeCompare(a.date + (a.inTime || '')));
+
+      const uniqueDays = new Set(filtered.map(r => r.date)).size;
+      let totalMs = 0;
+      let completedCount = 0;
+      filtered.forEach(r => {
+        if (r.durationMs > 0) {
+          totalMs += r.durationMs;
+          completedCount++;
+        }
+      });
+
+      document.getElementById('stDays').textContent = uniqueDays;
+      document.getElementById('stHours').textContent = formatDuration(totalMs);
+      document.getElementById('stAvg').textContent = completedCount ? formatDuration(totalMs / completedCount) : '0h 0m';
+
+      const container = document.getElementById('recordsList');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="empty-state">Is mahine ka koi attendance record nahi hai.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const dObj = new Date(r.date + 'T00:00:00');
+        const dayName = isNaN(dObj) ? '' : DAYS[dObj.getDay()];
+        const isOpen = r.inTs && !r.outTs;
+        const durBadge = isOpen
+          ? `<span class="rec-dur active">On Duty</span>`
+          : `<span class="rec-dur">${formatDuration(r.durationMs)}</span>`;
+        const loc = r.inLocation || r.outLocation || '-';
+        return `
+          <div class="record-item">
+            <div class="rec-top">
+              <div class="rec-date">${r.date} (${dayName})</div>
+              ${durBadge}
+            </div>
+            <div class="rec-times">
+              <div><small style="color:var(--muted);">IN</small><br><strong>${r.inTime || '--:--:--'}</strong></div>
+              <div><small style="color:var(--muted);">OUT</small><br><strong>${r.outTime || '--:--:--'}</strong></div>
+            </div>
+            <div class="rec-loc">📍 ${loc}</div>
+            <div class="rec-actions">
+              ${r.inPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${r.id}','in')">📷 IN Photo</button>` : ''}
+              ${r.outPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${r.id}','out')">📷 OUT Photo</button>` : ''}
+              <button class="thumb-btn" onclick="openEditModal('${r.id}')">✏️ Edit</button>
+              <button class="thumb-btn del" onclick="deleteRecord('${r.id}')">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function viewStoredPhoto(id, kind) {
+      const all = await dbGetAll();
+      const rec = all.find(r => r.id === id);
+      if (!rec) return;
+      const src = kind === 'in' ? rec.inPhoto : rec.outPhoto;
+      const t = kind === 'in' ? rec.inTime : rec.outTime;
+      openPhotoPreview(src, `${kind.toUpperCase()} Photo • ${rec.date} ${t}`, `IMG_${rec.date.replace(/-/g, '')}_${kind.toUpperCase()}.jpg`);
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm('Is attendance record ko delete karein?')) return;
+      await dbDelete(id);
+      await updateDutyStatus();
+      await renderRecords();
+      showToast('Record deleted');
+    }
+
+    function openManualModal() {
+      document.getElementById('manualTitle').textContent = 'Manual Attendance Entry';
+      document.getElementById('editRecId').value = '';
+      document.getElementById('mDate').value = formatYMD(new Date());
+      document.getElementById('mIn').value = '09:30:00';
+      document.getElementById('mOut').value = '18:30:00';
+      document.getElementById('mLoc').value = getLocationLines().join(', ');
+      document.getElementById('manualModal').classList.add('open');
+    }
+
+    async function openEditModal(id) {
+      const all = await dbGetAll();
+      const rec = all.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('manualTitle').textContent = 'Edit Attendance Record';
+      document.getElementById('editRecId').value = rec.id;
+      document.getElementById('mDate').value = rec.date || '';
+      document.getElementById('mIn').value = rec.inTime || '';
+      document.getElementById('mOut').value = rec.outTime || '';
+      document.getElementById('mLoc').value = rec.inLocation || rec.outLocation || '';
+      document.getElementById('manualModal').classList.add('open');
+    }
+
+    async function saveManualEntry() {
+      const id = document.getElementById('editRecId').value;
+      const date = document.getElementById('mDate').value;
+      const inTime = document.getElementById('mIn').value;
+      const outTime = document.getElementById('mOut').value;
+      const loc = document.getElementById('mLoc').value.trim();
+      if (!date) { showToast('Date select karein', true); return; }
+
+      const all = await dbGetAll();
+      let existing = id ? all.find(r => r.id === id) : null;
+      const normTime = (t) => t ? (t.length === 5 ? t + ':00' : t) : '';
+      const iT = normTime(inTime);
+      const oT = normTime(outTime);
+      const inTs = iT ? new Date(`${date}T${iT}`).getTime() : null;
+      let outTs = oT ? new Date(`${date}T${oT}`).getTime() : null;
+      if (inTs && outTs && outTs < inTs) outTs += 86400000;
+
+      const rec = {
+        ...(existing || {}),
+        id: existing ? existing.id : 'rec_' + Date.now(),
+        date,
+        inTime: iT,
+        inTs,
+        outTime: oT,
+        outTs,
+        inLocation: loc,
+        outLocation: loc,
+        durationMs: (inTs && outTs) ? Math.max(0, outTs - inTs) : 0
+      };
+
+      await dbPut(rec);
+      closeModal('manualModal');
+      await updateDutyStatus();
+      await renderRecords();
+      showToast('Record saved!');
+    }
+
+    async function getExportRows() {
+      const monthVal = document.getElementById('monthFilter').value;
+      const shiftHrs = parseFloat(document.getElementById('shiftHours').value || '8');
+      const emp = document.getElementById('empName').value.trim() || 'Employee';
+      const all = await dbGetAll();
+      const filtered = all
+        .filter(r => !monthVal || (r.date && r.date.startsWith(monthVal)))
+        .sort((a, b) => (a.date + (a.inTime || '')).localeCompare(b.date + (b.inTime || '')));
+
+      let totalMs = 0;
+      const rows = filtered.map((r, idx) => {
+        const dObj = new Date(r.date + 'T00:00:00');
+        const dayName = isNaN(dObj) ? '' : DAYS[dObj.getDay()];
+        const hrsDec = r.durationMs ? +(r.durationMs / 3600000).toFixed(2) : 0;
+        const ot = hrsDec > shiftHrs ? +(hrsDec - shiftHrs).toFixed(2) : 0;
+        totalMs += (r.durationMs || 0);
+        return {
+          'S.No': idx + 1,
+          'Employee': emp,
+          'Date': r.date,
+          'Day': dayName,
+          'Punch IN': r.inTime || '-',
+          'Punch OUT': r.outTime || '-',
+          'Working Duration': r.durationMs ? formatDuration(r.durationMs) : (r.inTs && !r.outTs ? 'On Duty' : '0h 0m'),
+          'Total Hours': hrsDec,
+          'Overtime (Hrs)': ot,
+          'Location': r.inLocation || r.outLocation || '-'
+        };
+      });
+      return { rows, totalMs, monthVal: monthVal || 'All' };
+    }
+
+    async function exportExcel() {
+      const { rows, totalMs, monthVal } = await getExportRows();
+      if (!rows.length) { showToast('Export karne ke liye koi data nahi hai', true); return; }
+      if (typeof XLSX === 'undefined') {
+        showToast('Offline mode: CSV download ho rahi hai');
+        exportCSV();
+        return;
+      }
+
+      const totalHrs = +(totalMs / 3600000).toFixed(2);
+      rows.push({
+        'S.No': '',
+        'Employee': '',
+        'Date': 'TOTAL',
+        'Day': '',
+        'Punch IN': '',
+        'Punch OUT': '',
+        'Working Duration': formatDuration(totalMs),
+        'Total Hours': totalHrs,
+        'Overtime (Hrs)': +rows.reduce((s, r) => s + (r['Overtime (Hrs)'] || 0), 0).toFixed(2),
+        'Location': ''
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 6 }, { wch: 18 }, { wch: 13 }, { wch: 8 },
+        { wch: 12 }, { wch: 12 }, { wch: 17 }, { wch: 13 }, { wch: 15 }, { wch: 36 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
+      XLSX.writeFile(wb, `WorkStamp_Attendance_${monthVal}.xlsx`);
+      showToast('Excel downloaded!');
+    }
+
+    async function exportCSV() {
+      const { rows, monthVal } = await getExportRows();
+      if (!rows.length) { showToast('Export karne ke liye koi data nahi hai', true); return; }
+      const headers = Object.keys(rows[0]);
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `WorkStamp_Attendance_${monthVal}.csv`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV downloaded!');
+    }
+
+    // ---------- BACKUP & RESTORE ----------
+    async function backupJSON() {
+      const all = await dbGetAll();
+      const blob = new Blob([JSON.stringify(all)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `WorkStamp_Backup_${formatYMD(new Date())}.json`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup downloaded!');
+    }
+
+    function restoreJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const items = JSON.parse(ev.target.result);
+          if (!Array.isArray(items)) throw new Error();
+          for (const item of items) {
+            if (item.id) await dbPut(item);
+          }
+          await updateDutyStatus();
+          await renderRecords();
+          showToast(`${items.length} records restored!`);
+        } catch {
+          showToast('Invalid backup file', true);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    async function clearAllData() {
+      if (!confirm('Kya aap sara attendance data delete karna chahte hain?')) return;
+      await dbClear();
+      await updateDutyStatus();
+      await renderRecords();
+      showToast('All data cleared');
+    }
+
+    // ---------- TABS & PWA INSTALL ----------
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (name === 'records') renderRecords();
+      if (name === 'camera') syncOverlayFontSize();
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').style.display = 'flex';
+    });
+
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBanner').style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // ---------- BOOT ----------
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initDB();
+      loadSettings();
+      const now = new Date();
+      document.getElementById('monthFilter').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+      document.getElementById('ovTime').textContent = formatStampDate(now);
+      await updateDutyStatus();
+      startCamera();
+      // Auto-fetch live GPS on launch if unlocked
+      if (!isLocationLocked) {
+        detectGPS(false);
+      }
+    });
+  </script>
+</body>
+</html>
