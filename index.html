@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="iFusion Attendance" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png?v=3" />
+  <link rel="apple-touch-icon" href="./icon-192.png?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -20,6 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
   <!-- Firebase Compat SDK for Mobile <-> PC Chrome Login & Sync -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -78,7 +79,7 @@
     }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
     .brand > div { min-width: 0; overflow: hidden; }
-    .brand img { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; background: #ffffff; padding: 2px; object-fit: contain; }
     .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -657,7 +658,7 @@
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <img src="./icon-192.png" alt="iFusion Attendance App" />
+      <img src="./icon-192.png?v=3" alt="iFusion Attendance App" />
       <div>
         <h1>iFusion Attendance App</h1>
         <small id="companySubtitle">iFusion Netlogics • 9h Shift</small>
@@ -843,6 +844,10 @@
             <button class="btn btn-in btn-sm" onclick="exportExcel()">📥 Excel (.xlsx)</button>
             <button class="btn btn-primary btn-sm" onclick="exportPDF()">📑 PDF Report</button>
             <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📄 CSV</button>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;">
+            <button class="btn btn-amber btn-sm" onclick="exportPhotosZip()">📦 Photos Folder (.zip)</button>
+            <button class="btn btn-purple btn-sm" id="saveMonthFolderBtn" onclick="saveMonthPhotosToFolder()">📁 Save to PC Folder</button>
           </div>
         </div>
 
@@ -1091,10 +1096,11 @@
               <input type="number" id="sickQuota" value="6" min="0" max="60" oninput="saveAppPrefs(); renderAllViews();" />
             </div>
             <div class="field">
-              <label>Auto-Save Photo to Phone</label>
+              <label>Photo Save Mode</label>
               <select id="autoDownload" onchange="saveAppPrefs()">
-                <option value="yes">Yes — Auto Download JPG</option>
-                <option value="no">No — Preview First</option>
+                <option value="folder" selected>Dedicated Folder / App Vault (No Downloads clutter)</option>
+                <option value="yes">Auto Download to Downloads Folder</option>
+                <option value="no">Preview Only (Manual Save)</option>
               </select>
             </div>
             <div class="field">
@@ -1105,6 +1111,29 @@
                 <option value="365">Unlimited (Admin)</option>
               </select>
             </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Photo Save Folder Card -->
+        <div class="card">
+          <div class="card-head">
+            <h2>📁 Particular Photo Save Folder</h2>
+            <span id="folderStatusBadge" class="badge b-restricted">App Vault</span>
+          </div>
+          <p class="card-sub" id="folderSupportNote" style="margin-bottom:10px;">
+            Saari Punch IN/OUT photos Downloads folder me bikharni ki jagah ek hi dedicated folder me save hongi.
+          </p>
+          <div class="field-grid" style="margin-bottom:10px;">
+            <div class="field full">
+              <label>Photo Folder Name (ZIP &amp; Export Folder)</label>
+              <input type="text" id="photoFolderName" placeholder="iFusion_Attendance_Photos" oninput="saveAppPrefs()" />
+            </div>
+          </div>
+          <div id="pcFolderControls" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="pickFolderBtn" onclick="pickPhotoFolder()">📁 Select PC Save Folder</button>
+            <button class="btn btn-in btn-sm" onclick="saveMonthPhotosToFolder()">📂 Export Month Photos to Folder</button>
+            <button class="btn btn-amber btn-sm" onclick="exportPhotosZip()">📦 Download Photos Folder (.zip)</button>
+            <button class="btn btn-secondary btn-sm" id="clearFolderBtn" style="display:none;" onclick="clearPhotoFolder()">✕ Unlink Folder</button>
           </div>
         </div>
 
@@ -1343,9 +1372,11 @@
     let unsubLeaves = null;
     let unsubMeta = null;
 
+    let photoDirHandle = null;
+
     function initDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('WorkStampProDB', 2);
+        const req = indexedDB.open('WorkStampProDB', 3);
         req.onupgradeneeded = (e) => {
           const d = e.target.result;
           if (!d.objectStoreNames.contains('records')) {
@@ -1354,9 +1385,21 @@
           if (!d.objectStoreNames.contains('leaves')) {
             d.createObjectStore('leaves', { keyPath: 'date' });
           }
+          if (!d.objectStoreNames.contains('meta')) {
+            d.createObjectStore('meta', { keyPath: 'key' });
+          }
         };
         req.onsuccess = (e) => { db = e.target.result; resolve(db); };
         req.onerror = (e) => reject(e);
+      });
+    }
+
+    function storeGetOne(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = reject;
       });
     }
 
@@ -1487,7 +1530,8 @@
       document.getElementById('paidQuota').value = prefs.paidQuota ?? '12';
       document.getElementById('sickQuota').value = prefs.sickQuota ?? '6';
       document.getElementById('stampSize').value = prefs.stampSize ?? '0.041';
-      document.getElementById('autoDownload').value = prefs.autoDownload ?? 'yes';
+      document.getElementById('autoDownload').value = prefs.autoDownload ?? 'folder';
+      document.getElementById('photoFolderName').value = prefs.photoFolderName ?? 'iFusion_Attendance_Photos';
       document.getElementById('leaveWindowDays').value = prefs.leaveWindowDays ?? '7';
       document.getElementById('enableRestrictedHol').checked = !!prefs.enableRestrictedHol;
 
@@ -1522,6 +1566,7 @@
         sickQuota: document.getElementById('sickQuota').value || '6',
         stampSize: document.getElementById('stampSize').value || '0.041',
         autoDownload: document.getElementById('autoDownload').value,
+        photoFolderName: document.getElementById('photoFolderName').value.trim() || 'iFusion_Attendance_Photos',
         leaveWindowDays: document.getElementById('leaveWindowDays').value || '7',
         enableRestrictedHol: document.getElementById('enableRestrictedHol').checked
       };
@@ -1871,15 +1916,29 @@
       await storePut('records', rec);
       pushRecordToCloud(rec);
 
-      const fname = `IMG_${dateStr.replace(/-/g, '')}_${timeStr.replace(/:/g, '')}_${type}.jpg`;
+      const fname = `iFusion_${dateStr}_${timeStr.replace(/:/g, '-')}_${type}.jpg`;
+      const saveMode = document.getElementById('autoDownload').value;
+      let savedToFolder = false;
+
+      if (saveMode === 'folder' || saveMode === 'yes') {
+        savedToFolder = await saveImageToSelectedFolder(fullDataUrl, fname);
+      }
+
       if (type === 'OUT' && rec.inTs && rec.outTs && holMap[rec.date]) {
-        showToast(`Holiday Worked! +1 Leave added to Balance 🎉`);
+        showToast(savedToFolder
+          ? `Holiday Worked! +1 Leave & Saved in 📁 ${photoDirHandle.name}`
+          : `Holiday Worked! +1 Leave added to Balance 🎉`);
+      } else if (savedToFolder) {
+        showToast(`Punch ${type} Saved in 📁 ${photoDirHandle.name}!`);
+      } else if (saveMode === 'folder') {
+        showToast(`Punch ${type} Saved in App Photo Vault!`);
       } else {
         showToast(type === 'IN' ? 'Punch IN Saved!' : 'Punch OUT Saved!');
       }
 
       await renderAllViews();
-      if (document.getElementById('autoDownload').value === 'yes') {
+      // Only trigger generic Downloads folder download if user explicitly selected "yes" AND no custom folder handled it
+      if (saveMode === 'yes' && !savedToFolder) {
         triggerDownload(fullDataUrl, fname);
       }
       openPhotoPreview(fullDataUrl, `${type === 'IN' ? 'Punch IN' : 'Punch OUT'} • ${formatStampDate(now)}`, fname);
@@ -2801,6 +2860,194 @@
       showToast('CSV downloaded!');
     }
 
+
+    // =========================================================================
+    // 11B. DEDICATED PHOTO FOLDER (PC File System API) & PHOTOS FOLDER ZIP
+    // =========================================================================
+    function isFolderApiSupported() {
+      return typeof window.showDirectoryPicker === 'function';
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      const bin = atob(parts[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    async function loadSavedFolderHandle() {
+      try {
+        const saved = await storeGetOne('meta', 'photoDirHandle');
+        if (saved && saved.handle) {
+          photoDirHandle = saved.handle;
+        }
+      } catch (e) {
+        photoDirHandle = null;
+      }
+      updateFolderUI();
+    }
+
+    function updateFolderUI() {
+      const badge = document.getElementById('folderStatusBadge');
+      const note = document.getElementById('folderSupportNote');
+      const pickBtn = document.getElementById('pickFolderBtn');
+      const clearBtn = document.getElementById('clearFolderBtn');
+      const recFolderBtn = document.getElementById('saveMonthFolderBtn');
+
+      if (!isFolderApiSupported()) {
+        badge.className = 'badge b-onduty';
+        badge.textContent = 'App Vault (Mobile)';
+        note.innerHTML = 'Android Chrome security ke karan browser direct custom folder access allow nahi karta. Isliye aapki photos <strong>Downloads me nahi</strong> balki clean <strong>App Photo Vault</strong> me save hongi — 1 tap me <strong>Photos Folder (.zip)</strong> download karke ek saath copy kar sakte hain, ya <strong>PC Chrome</strong> me direct ek dedicated folder me save kar sakte hain.';
+        if (pickBtn) pickBtn.style.display = 'none';
+        if (clearBtn) clearBtn.style.display = 'none';
+        if (recFolderBtn) recFolderBtn.style.display = 'none';
+        return;
+      }
+
+      if (photoDirHandle) {
+        badge.className = 'badge b-present';
+        badge.textContent = '📁 ' + photoDirHandle.name;
+        note.innerHTML = `Direct Save Active: Har Punch IN/OUT photo seedha aapke <strong>${photoDirHandle.name}</strong> folder me save hogi (Downloads folder me nahi).`;
+        if (pickBtn) pickBtn.textContent = '📁 Change Folder';
+        if (clearBtn) clearBtn.style.display = 'inline-flex';
+        if (recFolderBtn) recFolderBtn.textContent = `📁 Save to ${photoDirHandle.name}`;
+      } else {
+        badge.className = 'badge b-restricted';
+        badge.textContent = 'No Folder Selected';
+        note.innerHTML = 'PC Chrome me <strong>Select PC Save Folder</strong> par click karke koi bhi dedicated folder chunein (jaise <em>iFusion_Attendance_Photos</em>). Phir saari photos seedha usi folder me save hongi.';
+        if (pickBtn) pickBtn.textContent = '📁 Select PC Save Folder';
+        if (clearBtn) clearBtn.style.display = 'none';
+        if (recFolderBtn) recFolderBtn.textContent = '📁 Save to PC Folder';
+      }
+    }
+
+    async function ensureFolderPermission(handle) {
+      if (!handle) return false;
+      try {
+        if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+        if ((await handle.requestPermission({ mode: 'readwrite' })) === 'granted') return true;
+      } catch (e) {}
+      return false;
+    }
+
+    async function pickPhotoFolder() {
+      if (!isFolderApiSupported()) {
+        showToast('Mobile browser me direct folder picker support nahi hai — Photos Folder (.zip) use karein', true);
+        return false;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ id: 'ifusion_photos', mode: 'readwrite' });
+        photoDirHandle = handle;
+        await storePut('meta', { key: 'photoDirHandle', handle });
+        document.getElementById('autoDownload').value = 'folder';
+        saveAppPrefs();
+        updateFolderUI();
+        showToast(`Folder linked: 📁 ${handle.name}`);
+        return true;
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('Folder select nahi ho paya', true);
+        return false;
+      }
+    }
+
+    async function clearPhotoFolder() {
+      photoDirHandle = null;
+      await storeDelete('meta', 'photoDirHandle');
+      updateFolderUI();
+      showToast('Folder unlinked');
+    }
+
+    async function saveImageToSelectedFolder(dataUrl, filename) {
+      if (!photoDirHandle || !isFolderApiSupported()) return false;
+      try {
+        const ok = await ensureFolderPermission(photoDirHandle);
+        if (!ok) return false;
+        const fileHandle = await photoDirHandle.getFileHandle(filename, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(dataUrlToBlob(dataUrl));
+        await writable.close();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function collectMonthPhotos() {
+      const monthVal = document.getElementById('monthFilter').value || '';
+      const all = await storeGetAll('records');
+      const filtered = all
+        .filter(r => !monthVal || (r.date && r.date.startsWith(monthVal)))
+        .sort((a, b) => (a.date + (a.inTime || '')).localeCompare(b.date + (b.inTime || '')));
+
+      const photos = [];
+      filtered.forEach(r => {
+        if (r.inPhoto && r.inPhoto.startsWith('data:image')) {
+          const t = (r.inTime || 'IN').replace(/:/g, '-');
+          photos.push({ name: `iFusion_${r.date}_${t}_IN.jpg`, dataUrl: r.inPhoto });
+        }
+        if (r.outPhoto && r.outPhoto.startsWith('data:image')) {
+          const t = (r.outTime || 'OUT').replace(/:/g, '-');
+          photos.push({ name: `iFusion_${r.date}_${t}_OUT.jpg`, dataUrl: r.outPhoto });
+        }
+      });
+      return { photos, monthVal: monthVal || 'All' };
+    }
+
+    async function saveMonthPhotosToFolder() {
+      if (!isFolderApiSupported()) {
+        showToast('Mobile par Photos Folder (.zip) use karein — ZIP me ek hi folder milega');
+        exportPhotosZip();
+        return;
+      }
+      if (!photoDirHandle) {
+        const picked = await pickPhotoFolder();
+        if (!picked) return;
+      }
+      const { photos } = await collectMonthPhotos();
+      if (!photos.length) { showToast('Is mahine ki koi photo save nahi hai', true); return; }
+
+      const ok = await ensureFolderPermission(photoDirHandle);
+      if (!ok) { showToast('Folder write permission allow karein', true); return; }
+
+      let savedCount = 0;
+      for (const p of photos) {
+        try {
+          const fh = await photoDirHandle.getFileHandle(p.name, { create: true });
+          const w = await fh.createWritable();
+          await w.write(dataUrlToBlob(p.dataUrl));
+          await w.close();
+          savedCount++;
+        } catch (e) {}
+      }
+      showToast(`${savedCount} photos saved in 📁 ${photoDirHandle.name}!`);
+    }
+
+    async function exportPhotosZip() {
+      const { photos, monthVal } = await collectMonthPhotos();
+      if (!photos.length) { showToast('Is mahine ki koi photo available nahi hai', true); return; }
+      if (typeof JSZip === 'undefined') {
+        showToast('ZIP library load nahi hui (Internet check karein)', true);
+        return;
+      }
+      showToast(`Packaging ${photos.length} photos...`);
+      const folderBase = (document.getElementById('photoFolderName').value.trim() || 'iFusion_Attendance_Photos')
+        .replace(/[^a-zA-Z0-9_\-]/g, '_');
+      const folderName = `${folderBase}_${monthVal}`;
+      const zip = new JSZip();
+      const folder = zip.folder(folderName);
+      photos.forEach(p => {
+        const b64 = p.dataUrl.split(',')[1];
+        folder.file(p.name, b64, { base64: true });
+      });
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `${folderName}.zip`);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast(`${photos.length} photos downloaded in ${folderName}.zip!`);
+    }
+
     // =========================================================================
     // 12. CLOUD LOGIN & REAL-TIME SYNC (Firebase Auth + Firestore)
     // =========================================================================
@@ -3136,6 +3383,7 @@
       checkUrlForCloudConfig();
       await initDB();
       loadSettings();
+      await loadSavedFolderHandle();
       const now = new Date();
       document.getElementById('monthFilter').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
       document.getElementById('ovTime').textContent = formatStampDate(now);

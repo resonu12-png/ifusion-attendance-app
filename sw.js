@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ifusion-attendance-v3.1';
+const CACHE_NAME = 'ifusion-attendance-v3.2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './icon-192.png?v=3',
+  './icon-512.png?v=3'
 ];
 
 self.addEventListener('install', (event) => {
