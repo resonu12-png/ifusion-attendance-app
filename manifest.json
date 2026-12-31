@@ -1,15 +1,19 @@
 {
   "id": "./",
-  "name": "WorkStamp Pro - Attendance, Leaves & Timestamp Camera",
-  "short_name": "WorkStamp Pro",
-  "description": "Smart Timestamp Camera, 2027 Holiday Auto-Tracker, Paid/Sick/Comp-Off Leave Wallet, 9h Overtime Calculator, Cloud Sync & Excel/PDF Export.",
+  "name": "iFusion Attendance App",
+  "short_name": "iFusion Attendance",
+  "description": "iFusion Attendance App \u2014 Timestamp Camera, 2027 Holidays, Paid/Sick/Comp-Off Leave Wallet, 9h Shift Overtime, Cloud Sync & Excel/PDF Reports.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#090d16",
   "theme_color": "#090d16",
-  "categories": ["productivity", "utilities", "business"],
+  "categories": [
+    "productivity",
+    "utilities",
+    "business"
+  ],
   "icons": [
     {
       "src": "./icon-192.png",

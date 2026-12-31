@@ -7,14 +7,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="WorkStamp Pro" />
+  <meta name="apple-mobile-web-app-title" content="iFusion Attendance" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-  <title>WorkStamp Pro - Attendance, Leaves & Timestamp App</title>
+  <title>iFusion Attendance App</title>
 
   <!-- Excel & PDF Export Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -657,9 +657,9 @@
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <img src="./icon-192.png" alt="WorkStamp Pro" />
+      <img src="./icon-192.png" alt="iFusion Attendance App" />
       <div>
-        <h1>WorkStamp Pro</h1>
+        <h1>iFusion Attendance App</h1>
         <small id="companySubtitle">iFusion Netlogics • 9h Shift</small>
       </div>
     </div>
@@ -678,7 +678,7 @@
   </header>
 
   <div id="installBanner" class="install-banner">
-    <span><strong>Install WorkStamp Pro</strong> on your Home Screen</span>
+    <span><strong>Install iFusion Attendance App</strong> on Home Screen</span>
     <button id="installBtn">Install</button>
   </div>
 
@@ -1901,7 +1901,7 @@
         const blob = await res.blob();
         const file = new File([blob], currentPreviewFilename, { type: 'image/jpeg' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'WorkStamp Pro Photo' });
+          await navigator.share({ files: [file], title: 'iFusion Attendance Photo' });
         } else {
           triggerDownload(currentPreviewDataUrl, currentPreviewFilename);
         }
@@ -2678,7 +2678,7 @@
       ws3['!cols'] = [{ wch: 7 }, { wch: 24 }, { wch: 13 }, { wch: 11 }, { wch: 13 }, { wch: 28 }, { wch: 44 }];
       XLSX.utils.book_append_sheet(wb, ws3, 'Holidays_2027');
 
-      XLSX.writeFile(wb, `WorkStamp_Attendance_${ds.monthVal}.xlsx`);
+      XLSX.writeFile(wb, `iFusion_Attendance_${ds.monthVal}.xlsx`);
       showToast('Clean 3-sheet Excel downloaded!');
     }
 
@@ -2782,7 +2782,7 @@
         });
       }
 
-      doc.save(`WorkStamp_Report_${ds.monthVal}.pdf`);
+      doc.save(`iFusion_Attendance_Report_${ds.monthVal}.pdf`);
       showToast('Clean PDF report downloaded!');
     }
 
@@ -2796,7 +2796,7 @@
       ].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, `WorkStamp_Attendance_${ds.monthVal}.csv`);
+      triggerDownload(url, `iFusion_Attendance_${ds.monthVal}.csv`);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('CSV downloaded!');
     }
@@ -3064,7 +3064,7 @@
       };
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, `WorkStampPro_Backup_${formatYMD(new Date())}.json`);
+      triggerDownload(url, `iFusion_Attendance_Backup_${formatYMD(new Date())}.json`);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('Full backup downloaded!');
     }
