@@ -7,85 +7,113 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="WorkStamp" />
+  <meta name="apple-mobile-web-app-title" content="WorkStamp Pro" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-  <title>WorkStamp - Timestamp Camera & Attendance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <title>WorkStamp Pro - Attendance, Leaves & Timestamp App</title>
+
+  <!-- Excel & PDF Export Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Firebase Compat SDK for Mobile <-> PC Chrome Login & Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     :root {
       --bg: #090d16;
-      --surface: #131b2c;
-      --surface2: #1f2b42;
+      --surface: #121a2b;
+      --surface2: #1c273f;
+      --surface3: #263452;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
       --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
       --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
       --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.16);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.16);
       --border: rgba(255, 255, 255, 0.08);
+      --radius: 14px;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding-bottom: 72px;
+      padding-bottom: 74px;
       overflow-x: hidden;
     }
 
-    /* Top Header */
+    /* ---------- HEADER ---------- */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
       background: rgba(9, 13, 22, 0.94);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; }
-    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
-    .brand small { display: block; font-size: 11px; color: var(--muted); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
+    .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; }
+    .brand small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .status-pill {
-      font-size: 12px;
-      font-weight: 500;
-      padding: 6px 11px;
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .pill-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
       border-radius: 999px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: var(--surface);
+      color: var(--text);
       border: 1px solid var(--border);
+      cursor: pointer;
       white-space: nowrap;
+      transition: background 0.15s ease;
     }
-    .status-pill.on {
-      background: rgba(16, 185, 129, 0.14);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.35);
-    }
+    .pill-btn:hover { background: var(--surface2); }
+    .pill-btn.leave-badge { background: var(--purple-soft); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.35); }
+    .pill-btn.sync-ok { background: var(--green-soft); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .pill-btn.duty-on { background: var(--green-soft); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .pill-btn.duty-ot { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-    .status-pill.on .dot { background: #10b981; animation: pulse 1.4s infinite; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .duty-on .dot { background: var(--green); animation: pulse 1.3s infinite; }
+    .duty-ot .dot { background: var(--amber); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
 
     .install-banner {
       display: none;
-      margin: 10px 12px 0;
-      padding: 10px 12px;
-      background: linear-gradient(135deg, #1d4ed8, #0f766e);
+      margin: 10px 14px 0;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #2563eb, #0f766e);
       border-radius: 12px;
       align-items: center;
       justify-content: space-between;
@@ -103,27 +131,76 @@
       cursor: pointer;
     }
 
-    main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 12px; }
+    /* ---------- LAYOUT SHELL (Mobile + Desktop Sidebar) ---------- */
+    .app-shell {
+      display: flex;
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .sidebar {
+      display: none;
+      width: 230px;
+      flex-shrink: 0;
+      padding: 18px 12px;
+      border-right: 1px solid var(--border);
+      flex-direction: column;
+      gap: 6px;
+    }
+    .side-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 11px 13px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .side-btn:hover { background: var(--surface); color: var(--text); }
+    .side-btn.active { background: var(--primary-soft); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    .side-btn .s-ico { font-size: 18px; width: 22px; text-align: center; }
+    .side-user-box {
+      margin-top: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px;
+      min-width: 0;
+    }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Viewfinder (Exact 3:4 Portrait Camera Ratio) */
+    /* ---------- CAMERA VIEWFINDER ---------- */
+    .camera-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .cam-wrap {
       position: relative;
       width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
       aspect-ratio: 3 / 4;
       background: #02040a;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
     }
-    video#video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    video#video { width: 100%; height: 100%; object-fit: cover; display: block; }
     video#video.mirrored { transform: scaleX(-1); }
 
     .cam-placeholder {
@@ -154,13 +231,13 @@
     }
     .cam-btn-group { display: flex; gap: 6px; align-items: center; }
     .icon-chip {
-      background: rgba(9, 13, 22, 0.68);
+      background: rgba(9, 13, 22, 0.72);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px;
       padding: 7px 10px;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(8px);
       display: inline-flex;
@@ -168,10 +245,10 @@
       gap: 5px;
     }
     .icon-chip.active { background: rgba(59, 130, 246, 0.85); border-color: rgba(147, 197, 253, 0.5); }
-    .icon-chip.gps-ok { background: rgba(16, 185, 129, 0.78); border-color: rgba(110, 231, 183, 0.5); }
-    .icon-chip.gps-spin { background: rgba(245, 158, 11, 0.82); color: #090d16; }
+    .icon-chip.gps-ok { background: rgba(16, 185, 129, 0.82); border-color: rgba(110, 231, 183, 0.5); }
+    .icon-chip.gps-spin { background: rgba(245, 158, 11, 0.88); color: #090d16; }
 
-    /* Authentic Timestamp Camera Bottom-Right Overlay */
+    /* Authentic 5-Line Timestamp Camera Overlay */
     .ts-overlay {
       position: absolute;
       right: 2.2%;
@@ -190,18 +267,29 @@
     }
     .ts-overlay div:empty { display: none; }
 
-    /* Punch Buttons */
-    .punch-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
+    .today-banner {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--purple-soft);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #e9d5ff;
     }
+    .today-banner.show { display: flex; }
+
+    /* ---------- BUTTONS & CARDS ---------- */
+    .punch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; max-width: 440px; margin-left: auto; margin-right: auto; }
     .btn {
       border: none;
-      border-radius: 12px;
-      padding: 13px 14px;
-      font-size: 14px;
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -211,28 +299,35 @@
       transition: transform 0.1s ease, opacity 0.15s ease;
     }
     .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-in { background: var(--green); color: #022c22; }
     .btn-out { background: var(--red); color: #fff; }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-secondary { background: var(--surface2); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-amber { background: var(--amber); color: #1c1100; }
+    .btn-secondary { background: var(--surface2); color: #fff; border: 1px solid var(--border); }
     .btn-sm { padding: 8px 11px; font-size: 12px; border-radius: 9px; font-weight: 600; }
+    .btn-xs { padding: 5px 9px; font-size: 11px; border-radius: 7px; font-weight: 600; }
 
-    /* GPS Status Bar & Location Card */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px;
+      border-radius: var(--radius);
+      padding: 14px;
       margin-top: 12px;
     }
+    .card.mt0 { margin-top: 0; }
     .card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 10px;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    .card-head h2 { font-size: 14px; font-weight: 700; }
+    .card-head h2 { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
     .gps-meta {
       font-size: 11px;
       color: var(--muted);
@@ -240,38 +335,40 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(9, 13, 22, 0.55);
+      gap: 8px;
+      background: rgba(9, 13, 22, 0.6);
       padding: 7px 10px;
       border-radius: 8px;
     }
-    .gps-meta .acc { color: #34d399; font-weight: 600; }
+    .gps-meta .acc { color: #34d399; font-weight: 700; white-space: nowrap; }
 
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field.full { grid-column: 1 / -1; }
     .field label {
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--muted);
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
-    .field input, .field select {
+    .field input, .field select, .field textarea {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 9px 10px;
       border-radius: 9px;
       font-size: 13px;
+      font-family: inherit;
       outline: none;
       width: 100%;
     }
-    .field input:focus { border-color: var(--primary); }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
 
-    /* Stats */
-    .stats-row {
+    /* ---------- KPI STATS GRID ---------- */
+    .stats-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 9px;
       margin-top: 12px;
     }
@@ -279,13 +376,73 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 8px;
+      padding: 12px 10px;
       text-align: center;
     }
-    .stat-val { font-size: 17px; font-weight: 700; color: #fff; }
+    .stat-val { font-size: 18px; font-weight: 800; color: #fff; }
+    .stat-val.ot { color: #fcd34d; }
+    .stat-val.green { color: #34d399; }
+    .stat-val.purple { color: #d8b4fe; }
     .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
-    /* Records List */
+    /* ---------- STATUS BADGES ---------- */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .b-present { background: var(--green-soft); color: #34d399; }
+    .b-onduty { background: var(--primary-soft); color: #93c5fd; }
+    .b-holiday { background: var(--purple-soft); color: #d8b4fe; }
+    .b-holwork { background: var(--amber-soft); color: #fcd34d; }
+    .b-paid { background: var(--cyan-soft); color: #67e8f9; }
+    .b-sick { background: var(--red-soft); color: #fca5a5; }
+    .b-compoff { background: rgba(236, 72, 153, 0.16); color: #f9a8d4; }
+    .b-restricted { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .b-ot { background: var(--amber-soft); color: #fcd34d; }
+
+    /* ---------- LEAVE WALLET CARDS ---------- */
+    .leave-cards { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .leave-wallet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .lw-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .lw-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .lw-big { font-size: 28px; font-weight: 800; margin-top: 2px; }
+    .lw-big span { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .lw-bar { height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .lw-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .lw-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+
+    /* Pending 7-day leave alert box */
+    .pending-box {
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 13px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .pending-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      flex-wrap: wrap;
+    }
+    .pending-row:first-of-type { border-top: none; }
+
+    /* ---------- RECORDS LIST & DESKTOP TABLE ---------- */
+    .export-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 11px; }
     .record-item {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -293,40 +450,81 @@
       padding: 12px;
       margin-top: 10px;
     }
-    .rec-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
     .rec-date { font-weight: 700; font-size: 14px; }
-    .rec-dur {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(59, 130, 246, 0.18);
-      color: #93c5fd;
-    }
-    .rec-dur.active { background: rgba(16, 185, 129, 0.18); color: #34d399; }
     .rec-times {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       background: var(--bg);
       padding: 9px;
       border-radius: 9px;
     }
-    .rec-loc { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
-    .rec-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+    .rec-loc { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .rec-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
     .thumb-btn {
       background: var(--surface2);
       color: #fff;
-      border: none;
-      padding: 6px 10px;
+      border: 1px solid var(--border);
+      padding: 6px 9px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .thumb-btn.del { background: rgba(239, 68, 68, 0.18); color: #fca5a5; margin-left: auto; }
+    .thumb-btn.del { background: var(--red-soft); color: #fca5a5; border-color: transparent; margin-left: auto; }
 
-    /* Bottom Navigation */
+    /* Desktop Data Table (shown on wide PC Chrome screens) */
+    .desktop-table-wrap { display: none; overflow-x: auto; margin-top: 12px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.data-table th {
+      text-align: left;
+      padding: 11px 10px;
+      background: var(--surface2);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    table.data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    /* ---------- HOLIDAYS LIST ---------- */
+    .hol-grid { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 12px; }
+    .hol-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hol-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .hol-date-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 11px;
+      background: var(--surface2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hol-date-box .d { font-size: 17px; font-weight: 800; line-height: 1; }
+    .hol-date-box .m { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+    .hol-info h3 { font-size: 13.5px; font-weight: 700; }
+    .hol-info p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* ---------- BOTTOM NAV (Mobile) ---------- */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -334,10 +532,10 @@
       right: 0;
       height: 64px;
       background: rgba(9, 13, 22, 0.96);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 50;
       padding-bottom: env(safe-area-inset-bottom);
     }
@@ -349,20 +547,20 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 500;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .nav-btn.active { color: var(--primary); font-weight: 700; }
-    .nav-btn span.ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn span.ico { font-size: 18px; line-height: 1; }
 
-    /* Modals */
+    /* ---------- MODALS & TOAST ---------- */
     .modal-bg {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.84);
       z-index: 100;
       align-items: center;
       justify-content: center;
@@ -374,243 +572,550 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       max-height: 92dvh;
       overflow-y: auto;
-      padding: 14px;
+      padding: 15px;
     }
-    .modal-box img {
-      width: 100%;
-      border-radius: 10px;
-      margin: 10px 0;
-      display: block;
-    }
+    .modal-box img { width: 100%; border-radius: 10px; margin: 10px 0; display: block; }
+
     .toast {
       position: fixed;
       top: 66px;
       left: 50%;
       transform: translateX(-50%);
-      background: #10b981;
+      background: var(--green);
       color: #022c22;
-      padding: 8px 16px;
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      z-index: 130;
+      z-index: 140;
       display: none;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .toast.err { background: #ef4444; color: #fff; }
-    .empty-state { text-align: center; padding: 30px 14px; color: var(--muted); font-size: 14px; }
-    .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 11px; }
+    .toast.err { background: var(--red); color: #fff; }
+    .empty-state { text-align: center; padding: 30px 14px; color: var(--muted); font-size: 13.5px; }
+
+    .code-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      word-break: break-all;
+      margin-top: 6px;
+    }
+
+    /* ---------- PC CHROME RESPONSIVE DASHBOARD (>= 900px) ---------- */
+    @media (min-width: 900px) {
+      body { padding-bottom: 0; }
+      .bottom-nav { display: none; }
+      .sidebar { display: flex; }
+      main { max-width: none; padding: 20px 24px; }
+      .camera-layout { grid-template-columns: 420px 1fr; align-items: start; gap: 18px; }
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+      .leave-cards { grid-template-columns: repeat(3, 1fr); }
+      .hol-grid { grid-template-columns: repeat(2, 1fr); }
+      .mobile-records-list { display: none; }
+      .desktop-table-wrap { display: block; }
+    }
   </style>
 </head>
 <body>
+  <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <img src="./icon-192.png" alt="WorkStamp" />
+      <img src="./icon-192.png" alt="WorkStamp Pro" />
       <div>
-        <h1>WorkStamp</h1>
-        <small>Timestamp & Attendance</small>
+        <h1>WorkStamp Pro</h1>
+        <small id="companySubtitle">iFusion Netlogics • 9h Shift</small>
       </div>
     </div>
-    <div id="dutyPill" class="status-pill">
-      <span class="dot"></span>
-      <span id="dutyText">Off Duty</span>
+    <div class="top-actions">
+      <button id="topLeaveBtn" class="pill-btn leave-badge" onclick="switchTab('leaves')" title="Check Paid, Sick & Comp-Off Leave Balance">
+        🏖️ <span id="topLeaveText">18 Left</span>
+      </button>
+      <button id="topSyncBtn" class="pill-btn" onclick="switchTab('sync')" title="Cloud Login & Sync Status">
+        ☁️ <span id="topSyncText">Local</span>
+      </button>
+      <div id="dutyPill" class="pill-btn">
+        <span class="dot"></span>
+        <span id="dutyText">Off Duty</span>
+      </div>
     </div>
   </header>
 
   <div id="installBanner" class="install-banner">
-    <span><strong>Install WorkStamp App</strong> on Home Screen</span>
+    <span><strong>Install WorkStamp Pro</strong> on your Home Screen</span>
     <button id="installBtn">Install</button>
   </div>
 
   <div id="toast" class="toast">Saved!</div>
 
-  <main>
-    <!-- TAB 1: CAMERA -->
-    <section id="tab-camera" class="tab-panel active">
-      <div class="cam-wrap" id="camWrap">
-        <video id="video" autoplay playsinline muted class="mirrored"></video>
+  <div class="app-shell">
+    <!-- PC CHROME SIDEBAR -->
+    <aside class="sidebar">
+      <button class="side-btn active" data-tab="camera" onclick="switchTab('camera')"><span class="s-ico">📷</span> Camera & Punch</button>
+      <button class="side-btn" data-tab="records" onclick="switchTab('records')"><span class="s-ico">📋</span> Attendance & OT</button>
+      <button class="side-btn" data-tab="leaves" onclick="switchTab('leaves')"><span class="s-ico">🏖️</span> Leave Balance</button>
+      <button class="side-btn" data-tab="holidays" onclick="switchTab('holidays')"><span class="s-ico">📅</span> 2027 Holidays</button>
+      <button class="side-btn" data-tab="sync" onclick="switchTab('sync')"><span class="s-ico">☁️</span> Login, Sync & Settings</button>
 
-        <div id="camPlaceholder" class="cam-placeholder">
-          <div style="font-size:32px;">📷</div>
-          <div id="camMsg">Camera start kar rahe hain...</div>
-          <button class="btn btn-primary btn-sm" onclick="startCamera()">Start Camera</button>
-          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-            Upload Photo
-            <input type="file" id="fallbackUpload" accept="image/*" capture="user" hidden onchange="handleFallbackUpload(event)" />
-          </label>
+      <div class="side-user-box">
+        <div style="font-weight:700; margin-bottom:4px;" id="sideUserTitle">Local Mode</div>
+        <div style="color:var(--muted); font-size:11px; margin-bottom:8px;" id="sideUserSub">Login in Sync tab to view mobile punches & photos live on PC Chrome.</div>
+        <button class="btn btn-primary btn-xs" style="width:100%;" onclick="switchTab('sync')">Cloud Login / Sync</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main>
+      <!-- ================= TAB 1: CAMERA ================= -->
+      <section id="tab-camera" class="tab-panel active">
+        <div id="todayHolidayBanner" class="today-banner">
+          <span id="todayHolidayMsg">🎉 Today is a Holiday! Punch IN & OUT to earn +1 Holiday Leave.</span>
         </div>
 
-        <div class="cam-controls-top">
-          <div class="cam-btn-group">
-            <button class="icon-chip" onclick="switchCamera()" title="Flip Camera">🔄 Flip</button>
-            <button id="mirrorBtn" class="icon-chip active" onclick="toggleMirror()" title="Mirror Selfie">🪞 Mirror</button>
+        <div class="camera-layout">
+          <div>
+            <div class="cam-wrap" id="camWrap">
+              <video id="video" autoplay playsinline muted class="mirrored"></video>
+
+              <div id="camPlaceholder" class="cam-placeholder">
+                <div style="font-size:32px;">📷</div>
+                <div id="camMsg">Camera start kar rahe hain...</div>
+                <button class="btn btn-primary btn-sm" onclick="startCamera()">Start Camera</button>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                  Upload Photo
+                  <input type="file" id="fallbackUpload" accept="image/*" capture="user" hidden onchange="handleFallbackUpload(event)" />
+                </label>
+              </div>
+
+              <div class="cam-controls-top">
+                <div class="cam-btn-group">
+                  <button class="icon-chip" onclick="switchCamera()">🔄 Flip</button>
+                  <button id="mirrorBtn" class="icon-chip active" onclick="toggleMirror()">🪞 Mirror</button>
+                </div>
+                <div class="cam-btn-group">
+                  <button id="camGpsChip" class="icon-chip" onclick="detectGPS(true)">📍 GPS</button>
+                  <label class="icon-chip" style="cursor:pointer;" title="Upload Photo">
+                    📁
+                    <input type="file" id="quickUpload" accept="image/*" hidden onchange="handleFallbackUpload(event)" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Exact 5-line Timestamp Camera Overlay -->
+              <div class="ts-overlay" id="liveOverlay">
+                <div id="ovTime">5 Dec 2026 09:14:10</div>
+                <div id="ovLine1"></div>
+                <div id="ovLine2"></div>
+                <div id="ovLine3"></div>
+                <div id="ovLine4"></div>
+              </div>
+            </div>
+
+            <div class="punch-grid">
+              <button class="btn btn-in" onclick="capturePunch('IN')">🟢 Punch IN</button>
+              <button class="btn btn-out" onclick="capturePunch('OUT')">🔴 Punch OUT</button>
+            </div>
           </div>
-          <div class="cam-btn-group">
-            <button id="camGpsChip" class="icon-chip" onclick="detectGPS(true)" title="Fetch Live GPS">📍 GPS</button>
-            <label class="icon-chip" style="cursor:pointer;" title="Upload Gallery Photo">
-              📁
-              <input type="file" id="quickUpload" accept="image/*" hidden onchange="handleFallbackUpload(event)" />
+
+          <div>
+            <!-- Live Location Card -->
+            <div class="card mt0">
+              <div class="card-head">
+                <h2>📍 Live Timestamp Location</h2>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-secondary btn-xs" id="lockLocBtn" onclick="toggleLocationLock()">🔓 Unlocked</button>
+                  <button class="btn btn-primary btn-xs" id="gpsBtn" onclick="detectGPS(true)">Refresh GPS</button>
+                </div>
+              </div>
+
+              <div class="gps-meta">
+                <span id="gpsStatusText">GPS ready — tap Refresh GPS</span>
+                <span id="gpsAccText" class="acc"></span>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label>Line 1: Road / Area</label>
+                  <input type="text" id="locRoad" placeholder="Joraphatak Road" oninput="saveLocationSettings()" />
+                </div>
+                <div class="field">
+                  <label>Line 2: City / Town</label>
+                  <input type="text" id="locCity" placeholder="Dhanbad" oninput="saveLocationSettings()" />
+                </div>
+                <div class="field">
+                  <label>Line 3: Division / District</label>
+                  <input type="text" id="locDiv" placeholder="North Chotanagpur Division" oninput="saveLocationSettings()" />
+                </div>
+                <div class="field">
+                  <label>Line 4: State</label>
+                  <input type="text" id="locState" placeholder="Jharkhand" oninput="saveLocationSettings()" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Leave Balance Snapshot on Camera Tab -->
+            <div class="card">
+              <div class="card-head">
+                <h2>🏖️ Leave Balance Snapshot</h2>
+                <button class="btn btn-purple btn-xs" onclick="openLeaveModal()">+ Mark Leave (7 Days)</button>
+              </div>
+              <div class="stats-grid" style="margin-top:0; grid-template-columns: repeat(3, 1fr);">
+                <div class="stat-box" style="cursor:pointer;" onclick="switchTab('leaves')">
+                  <div class="stat-val" id="qPaidBal" style="color:#67e8f9;">12</div>
+                  <div class="stat-lbl">Paid Left</div>
+                </div>
+                <div class="stat-box" style="cursor:pointer;" onclick="switchTab('leaves')">
+                  <div class="stat-val" id="qSickBal" style="color:#fca5a5;">6</div>
+                  <div class="stat-lbl">Sick Left</div>
+                </div>
+                <div class="stat-box" style="cursor:pointer;" onclick="switchTab('leaves')">
+                  <div class="stat-val" id="qCompBal" style="color:#fcd34d;">0</div>
+                  <div class="stat-lbl">Holiday Earned</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: RECORDS & OT ================= -->
+      <section id="tab-records" class="tab-panel">
+        <div class="card mt0">
+          <div class="card-head">
+            <h2>📊 Attendance, Hours & Overtime (9h Shift)</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-purple btn-xs" onclick="openLeaveModal()">+ Mark Leave</button>
+              <button class="btn btn-secondary btn-xs" onclick="openManualModal()">+ Manual Punch</button>
+            </div>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label>Select Month</label>
+              <input type="month" id="monthFilter" onchange="renderAllViews()" />
+            </div>
+            <div class="field">
+              <label>Filter View</label>
+              <select id="recordViewFilter" onchange="renderRecords()">
+                <option value="all">All (Punches + Holidays + Leaves)</option>
+                <option value="punches">Only Working / Punched Days</option>
+                <option value="ot">Only Overtime Days (&gt; 9h)</option>
+                <option value="leaves">Only Leaves &amp; Holidays</option>
+              </select>
+            </div>
+          </div>
+          <div class="export-row">
+            <button class="btn btn-in btn-sm" onclick="exportExcel()">📥 Excel (.xlsx)</button>
+            <button class="btn btn-primary btn-sm" onclick="exportPDF()">📑 PDF Report</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📄 CSV</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val green" id="stDays">0</div>
+            <div class="stat-lbl">Working Days</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stHours">0h 0m</div>
+            <div class="stat-lbl">Total Worked</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val ot" id="stOT">0h 0m</div>
+            <div class="stat-lbl">Total Overtime (OT)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val purple" id="stHolComp">0 / 0</div>
+            <div class="stat-lbl">Holidays / Worked</div>
+          </div>
+        </div>
+
+        <div id="recordsPendingAlert"></div>
+
+        <!-- Mobile Cards View -->
+        <div id="recordsList" class="mobile-records-list"></div>
+
+        <!-- PC Chrome Desktop Table View -->
+        <div class="desktop-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Punch IN</th>
+                <th>Punch OUT</th>
+                <th>Worked</th>
+                <th>OT (&gt;9h)</th>
+                <th>Location / Remarks</th>
+                <th>Photos</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: LEAVES WALLET ================= -->
+      <section id="tab-leaves" class="tab-panel">
+        <div class="card mt0">
+          <div class="card-head">
+            <h2>🏖️ My Leave Balance Wallet (2027)</h2>
+            <button class="btn btn-purple btn-sm" onclick="openLeaveModal()">+ Mark Leave</button>
+          </div>
+          <p class="card-sub">
+            Paid Leave (12), Sick Leave (6), aur Holiday par kaam karne se mila <strong>+1 Holiday Comp-Off Leave</strong> yahan automatic track hota hai. Aap kisi bhi chhutti ke din ko <strong>agle 7 din (1 week)</strong> ke andar Paid/Sick/Comp-Off mark kar sakte hain.
+          </p>
+        </div>
+
+        <div class="leave-cards" style="margin-top:12px;">
+          <!-- Paid Leave Card -->
+          <div class="leave-wallet">
+            <div class="lw-top">
+              <div>
+                <div class="lw-title">Paid Leave (PL)</div>
+                <div class="lw-big" style="color:#67e8f9;" id="lwPaidRem">12 <span>/ 12 left</span></div>
+              </div>
+              <span class="badge b-paid">Quota: <span id="lwPaidQuota">12</span></span>
+            </div>
+            <div class="lw-bar"><div class="lw-fill" id="lwPaidBar" style="width:100%; background:#06b6d4;"></div></div>
+            <div class="lw-meta">
+              <span>Used: <strong id="lwPaidUsed">0</strong></span>
+              <span>Balance: <strong id="lwPaidBal2">12</strong></span>
+            </div>
+          </div>
+
+          <!-- Sick Leave Card -->
+          <div class="leave-wallet">
+            <div class="lw-top">
+              <div>
+                <div class="lw-title">Sick Leave (SL)</div>
+                <div class="lw-big" style="color:#fca5a5;" id="lwSickRem">6 <span>/ 6 left</span></div>
+              </div>
+              <span class="badge b-sick">Quota: <span id="lwSickQuota">6</span></span>
+            </div>
+            <div class="lw-bar"><div class="lw-fill" id="lwSickBar" style="width:100%; background:#ef4444;"></div></div>
+            <div class="lw-meta">
+              <span>Used: <strong id="lwSickUsed">0</strong></span>
+              <span>Balance: <strong id="lwSickBal2">6</strong></span>
+            </div>
+          </div>
+
+          <!-- Holiday Comp-Off Earned Card -->
+          <div class="leave-wallet">
+            <div class="lw-top">
+              <div>
+                <div class="lw-title">Holiday Comp-Off Leave</div>
+                <div class="lw-big" style="color:#fcd34d;" id="lwCompRem">0 <span>left</span></div>
+              </div>
+              <span class="badge b-holwork">Auto +1 on Holiday Work</span>
+            </div>
+            <div class="lw-bar"><div class="lw-fill" id="lwCompBar" style="width:0%; background:#f59e0b;"></div></div>
+            <div class="lw-meta">
+              <span>Earned: <strong id="lwCompEarned">0</strong></span>
+              <span>Used: <strong id="lwCompUsed">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Smart 7-Day Pending Unmarked Days -->
+        <div id="pendingLeavesBox" class="pending-box" style="display:none;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <h2 style="color:#fcd34d;">⏳ Unmarked Days (Last 7 Days Window)</h2>
+          </div>
+          <p class="card-sub" style="margin-bottom:8px;">In dino me koi Punch IN nahi mila — 1 week ke andar inhe Paid, Sick ya Comp-Off Leave mark karein:</p>
+          <div id="pendingLeavesList"></div>
+        </div>
+
+        <!-- Earned Holiday Leaves Log -->
+        <div class="card">
+          <div class="card-head">
+            <h2>✨ Holiday Comp-Off Earned Log</h2>
+          </div>
+          <div id="compOffEarnedList"></div>
+        </div>
+
+        <!-- Consumed Leaves Ledger -->
+        <div class="card">
+          <div class="card-head">
+            <h2>📜 Consumed Leave History</h2>
+          </div>
+          <div id="leavesHistoryList"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: 2027 HOLIDAYS ================= -->
+      <section id="tab-holidays" class="tab-panel">
+        <div class="card mt0">
+          <div class="card-head">
+            <h2>📅 iFusion Holiday Calendar 2027</h2>
+            <button class="btn btn-primary btn-xs" onclick="openCustomHolidayModal()">+ Add Holiday</button>
+          </div>
+          <p class="card-sub">
+            In dates par attendance automatic <strong>Holiday</strong> mark ho jati hai. Agar aap kisi Holiday par Punch IN aur Punch OUT dono karte hain, to wo din <strong>Working Day</strong> count hota hai aur <strong>+1 Holiday Leave</strong> aapke Leave Balance me add ho jata hai.
+          </p>
+          <div style="display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+            <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="enableRestrictedHol" onchange="saveAppPrefs(); renderAllViews();" />
+              Include 4 Restricted Holidays (EID / Bakri EID / Shabebarat / Moharam) as Auto-Holiday
             </label>
           </div>
         </div>
 
-        <!-- Exact Timestamp Camera 5-line Overlay -->
-        <div class="ts-overlay" id="liveOverlay">
-          <div id="ovTime">5 Dec 2026 09:14:10</div>
-          <div id="ovLine1"></div>
-          <div id="ovLine2"></div>
-          <div id="ovLine3"></div>
-          <div id="ovLine4"></div>
+        <div id="holidaysGrid" class="hol-grid"></div>
+      </section>
+
+      <!-- ================= TAB 5: CLOUD LOGIN, SYNC & SETTINGS ================= -->
+      <section id="tab-sync" class="tab-panel">
+        <!-- Cloud Account Card -->
+        <div class="card mt0">
+          <div class="card-head">
+            <h2>☁️ PC Chrome &amp; Mobile Cloud Login</h2>
+            <span id="cloudStatusBadge" class="badge b-restricted">Local Mode</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:10px;">
+            Apna free Firebase Cloud connect karke Email &amp; Password se login karein. Uske baad Phone ke saare <strong>Punch IN/OUT time, Timestamp Photos, 2027 Holidays, aur Leave Balance</strong> seedha PC Chrome me login karke dekh aur Excel/PDF download kar sakte hain.
+          </p>
+
+          <!-- Logged-in Panel -->
+          <div id="authLoggedInBox" style="display:none; background:var(--bg); border:1px solid rgba(16,185,129,0.35); border-radius:11px; padding:12px; margin-bottom:12px;">
+            <div style="font-size:13px; font-weight:700; color:#34d399;">✅ Logged In: <span id="loggedInEmail"></span></div>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:3px;" id="lastSyncText">Auto-Sync Active (Mobile ↔ PC Chrome)</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn btn-in btn-sm" onclick="syncNow(true)">🔄 Sync Now</button>
+              <button class="btn btn-primary btn-sm" onclick="copyMagicSetupLink()">🔗 Copy PC/Phone Link</button>
+              <button class="btn btn-out btn-sm" onclick="firebaseLogout()">Logout</button>
+            </div>
+          </div>
+
+          <!-- Login / Sign Up Panel -->
+          <div id="authFormBox" style="display:none; background:var(--bg); border:1px solid var(--border); border-radius:11px; padding:12px; margin-bottom:12px;">
+            <div class="field-grid">
+              <div class="field full">
+                <label>Email Address</label>
+                <input type="email" id="authEmail" placeholder="yourname@gmail.com" />
+              </div>
+              <div class="field full">
+                <label>Password (min 6 characters)</label>
+                <input type="password" id="authPass" placeholder="••••••••" />
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn btn-primary btn-sm" style="flex:1;" onclick="firebaseSignIn()">🔐 Login</button>
+              <button class="btn btn-in btn-sm" style="flex:1;" onclick="firebaseSignUp()">✨ Create Account</button>
+            </div>
+          </div>
+
+          <!-- One-time Firebase Config Setup -->
+          <details id="fbSetupDetails" open>
+            <summary style="cursor:pointer; font-size:12.5px; font-weight:700; color:#93c5fd; margin-bottom:8px;">
+              ⚙️ One-Time Firebase Config Setup (Free Spark Plan)
+            </summary>
+            <div class="field">
+              <label>Paste Firebase Config JSON (apiKey, authDomain, projectId, appId)</label>
+              <textarea id="fbConfigInput" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              <button class="btn btn-primary btn-sm" onclick="saveFirebaseConfig()">Connect Cloud</button>
+              <button class="btn btn-secondary btn-sm" onclick="copyMagicSetupLink()">🔗 Copy Setup Link for Phone/PC</button>
+              <button class="btn btn-secondary btn-sm" onclick="resetFirebaseConfig()">Disconnect</button>
+            </div>
+          </details>
         </div>
-      </div>
 
-      <div class="punch-grid">
-        <button class="btn btn-in" onclick="capturePunch('IN')">🟢 Punch IN</button>
-        <button class="btn btn-out" onclick="capturePunch('OUT')">🔴 Punch OUT</button>
-      </div>
-
-      <!-- Location Card -->
-      <div class="card">
-        <div class="card-head">
-          <h2>📍 Live Timestamp Location</h2>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-secondary btn-sm" id="lockLocBtn" onclick="toggleLocationLock()">🔓 Unlocked</button>
-            <button class="btn btn-primary btn-sm" id="gpsBtn" onclick="detectGPS(true)">Refresh GPS</button>
+        <!-- Shift, Profile & Leave Quotas -->
+        <div class="card">
+          <div class="card-head"><h2>⚙️ Profile, 9h Shift &amp; Leave Settings</h2></div>
+          <div class="field-grid">
+            <div class="field">
+              <label>Employee Name</label>
+              <input type="text" id="empName" placeholder="Sonu Kumar" oninput="saveAppPrefs()" />
+            </div>
+            <div class="field">
+              <label>Company Name</label>
+              <input type="text" id="companyName" placeholder="iFusion Netlogics Pvt Ltd." oninput="saveAppPrefs()" />
+            </div>
+            <div class="field">
+              <label>Standard Shift (Hours/Day)</label>
+              <input type="number" id="shiftHours" value="9" min="1" max="24" step="0.5" oninput="saveAppPrefs(); renderAllViews();" />
+            </div>
+            <div class="field">
+              <label>Timestamp Text Size</label>
+              <select id="stampSize" onchange="saveAppPrefs(); syncOverlayFontSize();">
+                <option value="0.036">Small</option>
+                <option value="0.041" selected>Exact Match (Default)</option>
+                <option value="0.046">Large</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Annual Paid Leave Quota</label>
+              <input type="number" id="paidQuota" value="12" min="0" max="60" oninput="saveAppPrefs(); renderAllViews();" />
+            </div>
+            <div class="field">
+              <label>Annual Sick Leave Quota</label>
+              <input type="number" id="sickQuota" value="6" min="0" max="60" oninput="saveAppPrefs(); renderAllViews();" />
+            </div>
+            <div class="field">
+              <label>Auto-Save Photo to Phone</label>
+              <select id="autoDownload" onchange="saveAppPrefs()">
+                <option value="yes">Yes — Auto Download JPG</option>
+                <option value="no">No — Preview First</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Backdated Leave Window</label>
+              <select id="leaveWindowDays" onchange="saveAppPrefs(); renderAllViews();">
+                <option value="7" selected>Strict 7 Days (1 Week)</option>
+                <option value="30">Allow 30 Days</option>
+                <option value="365">Unlimited (Admin)</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div class="gps-meta">
-          <span id="gpsStatusText">GPS ready — tap Refresh GPS</span>
-          <span id="gpsAccText" class="acc"></span>
+        <!-- Local Backup & Restore -->
+        <div class="card">
+          <div class="card-head"><h2>💾 Offline JSON Backup &amp; Restore</h2></div>
+          <p class="card-sub" style="margin-bottom:10px;">Bina cloud ke bhi aap sara data + photos JSON me backup lekar PC ya naye phone me import kar sakte hain.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="backupJSON()">⬇️ Export Backup</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              ⬆️ Restore Backup
+              <input type="file" accept=".json" hidden onchange="restoreJSON(event)" />
+            </label>
+            <button class="btn btn-out btn-sm" onclick="clearAllData()">🗑️ Clear Local Data</button>
+          </div>
         </div>
+      </section>
+    </main>
+  </div>
 
-        <div class="field-grid">
-          <div class="field">
-            <label>Line 1: Road / Area</label>
-            <input type="text" id="locRoad" placeholder="e.g. Joraphatak Road" oninput="saveLocationSettings()" />
-          </div>
-          <div class="field">
-            <label>Line 2: City / Town</label>
-            <input type="text" id="locCity" placeholder="e.g. Dhanbad" oninput="saveLocationSettings()" />
-          </div>
-          <div class="field">
-            <label>Line 3: Division / District</label>
-            <input type="text" id="locDiv" placeholder="e.g. North Chotanagpur Division" oninput="saveLocationSettings()" />
-          </div>
-          <div class="field">
-            <label>Line 4: State</label>
-            <input type="text" id="locState" placeholder="e.g. Jharkhand" oninput="saveLocationSettings()" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: RECORDS -->
-    <section id="tab-records" class="tab-panel">
-      <div class="card" style="margin-top:0;">
-        <div class="card-head">
-          <h2>📊 Monthly Attendance</h2>
-          <button class="btn btn-secondary btn-sm" onclick="openManualModal()">+ Manual Entry</button>
-        </div>
-        <div class="field">
-          <label>Select Month</label>
-          <input type="month" id="monthFilter" onchange="renderRecords()" />
-        </div>
-        <div class="export-row">
-          <button class="btn btn-in btn-sm" onclick="exportExcel()">📥 Excel (.xlsx)</button>
-          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📄 CSV File</button>
-        </div>
-      </div>
-
-      <div class="stats-row">
-        <div class="stat-box">
-          <div class="stat-val" id="stDays">0</div>
-          <div class="stat-lbl">Days Worked</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="stHours">0h 0m</div>
-          <div class="stat-lbl">Total Hours</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="stAvg">0h 0m</div>
-          <div class="stat-lbl">Daily Avg</div>
-        </div>
-      </div>
-
-      <div id="recordsList"></div>
-    </section>
-
-    <!-- TAB 3: SETTINGS -->
-    <section id="tab-settings" class="tab-panel">
-      <div class="card" style="margin-top:0;">
-        <div class="card-head"><h2>⚙️ Timestamp & App Settings</h2></div>
-        <div class="field-grid">
-          <div class="field full">
-            <label>Employee Name (Excel Report)</label>
-            <input type="text" id="empName" placeholder="Your Name" oninput="saveAppPrefs()" />
-          </div>
-          <div class="field">
-            <label>Standard Shift (Hours)</label>
-            <input type="number" id="shiftHours" value="8" min="1" max="24" step="0.5" oninput="saveAppPrefs()" />
-          </div>
-          <div class="field">
-            <label>Timestamp Text Size</label>
-            <select id="stampSize" onchange="saveAppPrefs(); syncOverlayFontSize();">
-              <option value="0.036">Small</option>
-              <option value="0.041" selected>Exact Match (Default)</option>
-              <option value="0.046">Large</option>
-            </select>
-          </div>
-          <div class="field full">
-            <label>Auto-Save Photo to Phone</label>
-            <select id="autoDownload" onchange="saveAppPrefs()">
-              <option value="yes">Yes — Auto Download JPG on Punch</option>
-              <option value="no">No — Preview First</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2>💾 Backup & Restore</h2></div>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:11px; line-height:1.4;">
-          Apne attendance records aur photos ka JSON backup save rakhein ya naye phone me restore karein.
-        </p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="backupJSON()">⬇️ Backup</button>
-          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-            ⬆️ Restore
-            <input type="file" accept=".json" hidden onchange="restoreJSON(event)" />
-          </label>
-          <button class="btn btn-out btn-sm" onclick="clearAllData()">🗑️ Clear All</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- BOTTOM NAV -->
+  <!-- MOBILE BOTTOM NAV -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="camera" onclick="switchTab('camera', this)">
-      <span class="ico">📷</span><span>Camera</span>
-    </button>
-    <button class="nav-btn" data-tab="records" onclick="switchTab('records', this)">
-      <span class="ico">📋</span><span>Records</span>
-    </button>
-    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
-      <span class="ico">⚙️</span><span>Settings</span>
-    </button>
+    <button class="nav-btn active" data-tab="camera" onclick="switchTab('camera')"><span class="ico">📷</span><span>Camera</span></button>
+    <button class="nav-btn" data-tab="records" onclick="switchTab('records')"><span class="ico">📋</span><span>Records</span></button>
+    <button class="nav-btn" data-tab="leaves" onclick="switchTab('leaves')"><span class="ico">🏖️</span><span>Leaves</span></button>
+    <button class="nav-btn" data-tab="holidays" onclick="switchTab('holidays')"><span class="ico">📅</span><span>Holidays</span></button>
+    <button class="nav-btn" data-tab="sync" onclick="switchTab('sync')"><span class="ico">☁️</span><span>Sync</span></button>
   </nav>
 
-  <!-- PHOTO PREVIEW MODAL -->
+  <!-- ================= MODALS ================= -->
+  <!-- Photo Preview Modal -->
   <div id="photoModal" class="modal-bg">
     <div class="modal-box">
       <div class="card-head">
         <h2 id="photoModalTitle">Stamped Photo</h2>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('photoModal')">✕</button>
+        <button class="btn btn-secondary btn-xs" onclick="closeModal('photoModal')">✕</button>
       </div>
       <img id="photoPreviewImg" src="" alt="Preview" />
       <div style="display:flex; gap:8px;">
@@ -621,12 +1126,47 @@
     </div>
   </div>
 
-  <!-- MANUAL ENTRY MODAL -->
+  <!-- Mark Leave Modal (7-Day Window) -->
+  <div id="leaveModal" class="modal-bg">
+    <div class="modal-box">
+      <div class="card-head">
+        <h2>🏖️ Mark Leave (1 Week Window)</h2>
+        <button class="btn btn-secondary btn-xs" onclick="closeModal('leaveModal')">✕</button>
+      </div>
+      <p class="card-sub" id="leaveWindowHint" style="margin-bottom:10px;">
+        Aap aaj ya pichle 7 dino (1 week) ki kisi bhi date ko Paid, Sick, ya Holiday Comp-Off mark kar sakte hain.
+      </p>
+      <div class="field-grid">
+        <div class="field full">
+          <label>Leave Date</label>
+          <input type="date" id="lDate" />
+        </div>
+        <div class="field full">
+          <label>Leave Type</label>
+          <select id="lType">
+            <option value="Paid Leave">Paid Leave (PL)</option>
+            <option value="Sick Leave">Sick Leave (SL)</option>
+            <option value="Comp-Off Leave">Holiday Comp-Off Leave (Earned)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Reason / Note (Optional)</label>
+          <input type="text" id="lReason" placeholder="e.g. Personal work / Fever / Family function" />
+        </div>
+      </div>
+      <div style="display:flex; gap:9px; margin-top:14px;">
+        <button class="btn btn-purple" style="flex:1;" onclick="saveLeaveEntry()">Confirm Leave</button>
+        <button class="btn btn-secondary" onclick="closeModal('leaveModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Punch Modal -->
   <div id="manualModal" class="modal-bg">
     <div class="modal-box">
       <div class="card-head">
-        <h2 id="manualTitle">Manual Attendance Entry</h2>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('manualModal')">✕</button>
+        <h2 id="manualTitle">Manual Punch Entry</h2>
+        <button class="btn btn-secondary btn-xs" onclick="closeModal('manualModal')">✕</button>
       </div>
       <input type="hidden" id="editRecId" />
       <div class="field-grid">
@@ -648,21 +1188,45 @@
         </div>
       </div>
       <div style="display:flex; gap:9px; margin-top:14px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="saveManualEntry()">Save Record</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="saveManualEntry()">Save Punch</button>
         <button class="btn btn-secondary" onclick="closeModal('manualModal')">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- UPLOAD ACTION MODAL -->
+  <!-- Custom Holiday Modal -->
+  <div id="customHolModal" class="modal-bg">
+    <div class="modal-box">
+      <div class="card-head">
+        <h2>📅 Add Custom Holiday</h2>
+        <button class="btn btn-secondary btn-xs" onclick="closeModal('customHolModal')">✕</button>
+      </div>
+      <div class="field-grid">
+        <div class="field full">
+          <label>Date</label>
+          <input type="date" id="chDate" />
+        </div>
+        <div class="field full">
+          <label>Holiday Name</label>
+          <input type="text" id="chName" placeholder="e.g. New Year / Christmas" />
+        </div>
+      </div>
+      <div style="display:flex; gap:9px; margin-top:14px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="saveCustomHoliday()">Add Holiday</button>
+        <button class="btn btn-secondary" onclick="closeModal('customHolModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Action Modal -->
   <div id="uploadModal" class="modal-bg">
     <div class="modal-box">
       <div class="card-head">
         <h2>Stamp Uploaded Photo As:</h2>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('uploadModal')">✕</button>
+        <button class="btn btn-secondary btn-xs" onclick="closeModal('uploadModal')">✕</button>
       </div>
       <img id="uploadRawPreview" src="" alt="Uploaded" />
-      <div class="punch-grid">
+      <div class="punch-grid" style="margin-top:0;">
         <button class="btn btn-in" onclick="processUploadedPunch('IN')">🟢 Punch IN</button>
         <button class="btn btn-out" onclick="processUploadedPunch('OUT')">🔴 Punch OUT</button>
       </div>
@@ -670,24 +1234,34 @@
   </div>
 
   <canvas id="workCanvas" style="display:none;"></canvas>
+  <canvas id="cloudCanvas" style="display:none;"></canvas>
 
   <script>
-    // ---------- STATE & INDEXEDDB ----------
-    let db = null;
-    let stream = null;
-    let facingMode = 'user';
-    let isMirrored = true;
-    let isLocationLocked = false;
-    let deferredPrompt = null;
-    let pendingUploadImg = null;
-    let currentPreviewDataUrl = '';
-    let currentPreviewFilename = 'workstamp.jpg';
-    let gpsWatchId = null;
+    // =========================================================================
+    // 1. iFUSION 2027 OFFICIAL HOLIDAY LIST (from IFUSION HOLIDAY LIST 2027.pdf)
+    // =========================================================================
+    const DEFAULT_HOLIDAYS_2027 = [
+      { date: '2027-01-26', name: 'Republic Day', type: 'general', remark: '' },
+      { date: '2027-03-23', name: 'Holi', type: 'general', remark: '' },
+      { date: '2027-03-24', name: 'Holi', type: 'general', remark: '' },
+      { date: '2027-05-01', name: 'Labour Day (Optional)', type: 'optional', remark: 'Optional Holiday' },
+      { date: '2027-08-15', name: 'Independence Day', type: 'general', remark: '' },
+      { date: '2027-10-02', name: 'Gandhi Jayanti', type: 'general', remark: '' },
+      { date: '2027-10-06', name: 'Durga Puja', type: 'general', remark: '' },
+      { date: '2027-10-07', name: 'Durga Puja', type: 'general', remark: '' },
+      { date: '2027-10-08', name: 'Durga Puja', type: 'general', remark: '' },
+      { date: '2027-10-09', name: 'Durga Puja', type: 'general', remark: '' },
+      { date: '2027-10-29', name: 'Diwali', type: 'general', remark: '' },
+      { date: '2027-10-30', name: 'Diwali', type: 'general', remark: '' },
+      { date: '2027-11-04', name: 'Chhat Puja', type: 'general', remark: '' },
+      { date: '2027-11-05', name: 'Chhat Puja', type: 'general', remark: '' },
+      { date: '2027-11-14', name: 'Guru Nanak Jayanti', type: 'general', remark: '' },
+      { date: '2027-01-23', name: 'EID', type: 'restricted', remark: 'Only for Muslim Employees; others adjusted with Paid Leave' },
+      { date: '2027-03-10', name: 'Bakri EID', type: 'restricted', remark: 'Only for Muslim Employees; others adjusted with Paid Leave' },
+      { date: '2027-05-17', name: 'Shabebarat', type: 'restricted', remark: 'Only for Muslim Employees; others adjusted with Paid Leave' },
+      { date: '2027-06-15', name: 'Moharam', type: 'restricted', remark: 'Only for Muslim Employees; others adjusted with Paid Leave' }
+    ];
 
-    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
-    // Jharkhand & neighboring Indian division helper (matches Android Geocoder SubAdminArea)
     const JH_DIVISIONS = {
       'dhanbad': 'North Chotanagpur Division',
       'bokaro': 'North Chotanagpur Division',
@@ -717,13 +1291,43 @@
       'latehar': 'Palamu Division'
     };
 
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    // =========================================================================
+    // 2. APP STATE & INDEXEDDB (v2: records + leaves stores)
+    // =========================================================================
+    let db = null;
+    let stream = null;
+    let facingMode = 'user';
+    let isMirrored = true;
+    let isLocationLocked = false;
+    let deferredPrompt = null;
+    let pendingUploadImg = null;
+    let currentPreviewDataUrl = '';
+    let currentPreviewFilename = 'workstamp.jpg';
+    let gpsWatchId = null;
+    let activeInTs = null;
+
+    // Cloud Sync State
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let unsubRecs = null;
+    let unsubLeaves = null;
+    let unsubMeta = null;
+
     function initDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('WorkStampDB', 1);
+        const req = indexedDB.open('WorkStampProDB', 2);
         req.onupgradeneeded = (e) => {
           const d = e.target.result;
           if (!d.objectStoreNames.contains('records')) {
             d.createObjectStore('records', { keyPath: 'id' });
+          }
+          if (!d.objectStoreNames.contains('leaves')) {
+            d.createObjectStore('leaves', { keyPath: 'date' });
           }
         };
         req.onsuccess = (e) => { db = e.target.result; resolve(db); };
@@ -731,40 +1335,42 @@
       });
     }
 
-    function dbGetAll() {
+    function storeGetAll(storeName) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction('records', 'readonly');
-        const req = tx.objectStore('records').getAll();
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = reject;
       });
     }
-    function dbPut(rec) {
+    function storePut(storeName, obj) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction('records', 'readwrite');
-        tx.objectStore('records').put(rec);
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(obj);
         tx.oncomplete = resolve;
         tx.onerror = reject;
       });
     }
-    function dbDelete(id) {
+    function storeDelete(storeName, key) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction('records', 'readwrite');
-        tx.objectStore('records').delete(id);
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
         tx.oncomplete = resolve;
         tx.onerror = reject;
       });
     }
-    function dbClear() {
+    function storeClear(storeName) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction('records', 'readwrite');
-        tx.objectStore('records').clear();
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).clear();
         tx.oncomplete = resolve;
         tx.onerror = reject;
       });
     }
 
-    // ---------- HELPERS ----------
+    // =========================================================================
+    // 3. HELPERS & FORMATTING
+    // =========================================================================
     function pad(n) { return String(n).padStart(2, '0'); }
     function formatStampDate(d) {
       return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -775,13 +1381,23 @@
     function formatHMS(d) {
       return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
+    function formatShortDate(ymd) {
+      if (!ymd) return '-';
+      const p = ymd.split('-');
+      if (p.length !== 3) return ymd;
+      return `${parseInt(p[2], 10)} ${MONTHS[parseInt(p[1], 10) - 1]} ${p[0]}`;
+    }
+    function getDayName(ymd) {
+      const d = new Date(ymd + 'T00:00:00');
+      return isNaN(d) ? '' : DAYS[d.getDay()];
+    }
     function formatDuration(ms) {
-      if (!ms || ms < 0) return '0h 0m';
+      if (!ms || ms <= 0) return '0h 0m';
       const totalMin = Math.floor(ms / 60000);
       return `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`;
     }
     function formatTimer(ms) {
-      if (!ms || ms < 0) return '00:00:00';
+      if (!ms || ms <= 0) return '00:00:00';
       const s = Math.floor(ms / 1000);
       return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
     }
@@ -791,12 +1407,47 @@
       t.classList.toggle('err', isErr);
       t.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+    function getShiftHours() {
+      return Math.max(1, parseFloat(document.getElementById('shiftHours').value || '9'));
+    }
+    function calcOtMs(durationMs) {
+      const shiftMs = getShiftHours() * 3600000;
+      return (durationMs && durationMs > shiftMs) ? (durationMs - shiftMs) : 0;
     }
 
-    // ---------- SETTINGS & OVERLAY SCALING ----------
+    // =========================================================================
+    // 4. SETTINGS & HOLIDAYS ENGINE
+    // =========================================================================
+    function getCustomHolidays() {
+      try { return JSON.parse(localStorage.getItem('ws_custom_holidays_v3') || '[]'); }
+      catch { return []; }
+    }
+    function setCustomHolidays(arr) {
+      localStorage.setItem('ws_custom_holidays_v3', JSON.stringify(arr));
+      pushMetaToCloud();
+    }
+    function getAllHolidays() {
+      const combined = [...DEFAULT_HOLIDAYS_2027, ...getCustomHolidays()];
+      return combined.sort((a, b) => a.date.localeCompare(b.date));
+    }
+    function isRestrictedEnabled() {
+      return !!document.getElementById('enableRestrictedHol').checked;
+    }
+    function getActiveHolidayMap() {
+      const incRest = isRestrictedEnabled();
+      const map = {};
+      getAllHolidays().forEach(h => {
+        if (h.type !== 'restricted' || incRest) {
+          map[h.date] = h;
+        }
+      });
+      return map;
+    }
+
     function loadSettings() {
-      const loc = JSON.parse(localStorage.getItem('ws_loc_v2') || '{}');
+      const loc = JSON.parse(localStorage.getItem('ws_loc_v3') || '{}');
       document.getElementById('locRoad').value = loc.road ?? 'Joraphatak Road';
       document.getElementById('locCity').value = loc.city ?? 'Dhanbad';
       document.getElementById('locDiv').value = loc.div ?? 'North Chotanagpur Division';
@@ -804,14 +1455,25 @@
       isLocationLocked = !!loc.locked;
       updateLockUI();
 
-      const prefs = JSON.parse(localStorage.getItem('ws_prefs_v2') || '{}');
+      const prefs = JSON.parse(localStorage.getItem('ws_prefs_v3') || '{}');
       document.getElementById('empName').value = prefs.empName ?? '';
-      document.getElementById('shiftHours').value = prefs.shiftHours ?? '8';
+      document.getElementById('companyName').value = prefs.companyName ?? 'iFusion Netlogics Pvt Ltd.';
+      document.getElementById('shiftHours').value = prefs.shiftHours ?? '9';
+      document.getElementById('paidQuota').value = prefs.paidQuota ?? '12';
+      document.getElementById('sickQuota').value = prefs.sickQuota ?? '6';
       document.getElementById('stampSize').value = prefs.stampSize ?? '0.041';
       document.getElementById('autoDownload').value = prefs.autoDownload ?? 'yes';
+      document.getElementById('leaveWindowDays').value = prefs.leaveWindowDays ?? '7';
+      document.getElementById('enableRestrictedHol').checked = !!prefs.enableRestrictedHol;
 
+      updateHeaderSubtitle();
       updateOverlayLines();
       syncOverlayFontSize();
+    }
+
+    function updateHeaderSubtitle() {
+      const comp = (document.getElementById('companyName').value.trim() || 'iFusion Netlogics').replace(/\s+Pvt\.?\s*Ltd\.?/i, '');
+      document.getElementById('companySubtitle').textContent = `${comp} • ${getShiftHours()}h Shift`;
     }
 
     function saveLocationSettings() {
@@ -822,32 +1484,36 @@
         state: document.getElementById('locState').value.trim(),
         locked: isLocationLocked
       };
-      localStorage.setItem('ws_loc_v2', JSON.stringify(loc));
+      localStorage.setItem('ws_loc_v3', JSON.stringify(loc));
       updateOverlayLines();
     }
 
     function saveAppPrefs() {
       const prefs = {
         empName: document.getElementById('empName').value.trim(),
-        shiftHours: document.getElementById('shiftHours').value || '8',
+        companyName: document.getElementById('companyName').value.trim() || 'iFusion Netlogics Pvt Ltd.',
+        shiftHours: document.getElementById('shiftHours').value || '9',
+        paidQuota: document.getElementById('paidQuota').value || '12',
+        sickQuota: document.getElementById('sickQuota').value || '6',
         stampSize: document.getElementById('stampSize').value || '0.041',
-        autoDownload: document.getElementById('autoDownload').value
+        autoDownload: document.getElementById('autoDownload').value,
+        leaveWindowDays: document.getElementById('leaveWindowDays').value || '7',
+        enableRestrictedHol: document.getElementById('enableRestrictedHol').checked
       };
-      localStorage.setItem('ws_prefs_v2', JSON.stringify(prefs));
+      localStorage.setItem('ws_prefs_v3', JSON.stringify(prefs));
+      updateHeaderSubtitle();
+      pushMetaToCloud();
     }
 
     function toggleLocationLock() {
       isLocationLocked = !isLocationLocked;
       updateLockUI();
       saveLocationSettings();
-      showToast(isLocationLocked ? 'Location locked (GPS auto-change off)' : 'Location unlocked');
+      showToast(isLocationLocked ? 'Location locked' : 'Location unlocked');
     }
-
     function updateLockUI() {
-      const btn = document.getElementById('lockLocBtn');
-      btn.textContent = isLocationLocked ? '🔒 Locked' : '🔓 Unlocked';
+      document.getElementById('lockLocBtn').textContent = isLocationLocked ? '🔒 Locked' : '🔓 Unlocked';
     }
-
     function getLocationLines() {
       const raw = [
         document.getElementById('locRoad').value.trim(),
@@ -855,59 +1521,42 @@
         document.getElementById('locDiv').value.trim(),
         document.getElementById('locState').value.trim()
       ].filter(Boolean);
-      // Avoid exact consecutive duplicates
       const out = [];
       for (const line of raw) {
-        if (!out.length || out[out.length - 1].toLowerCase() !== line.toLowerCase()) {
-          out.push(line);
-        }
+        if (!out.length || out[out.length - 1].toLowerCase() !== line.toLowerCase()) out.push(line);
       }
       return out;
     }
-
     function updateOverlayLines() {
       document.getElementById('ovLine1').textContent = document.getElementById('locRoad').value.trim();
       document.getElementById('ovLine2').textContent = document.getElementById('locCity').value.trim();
       document.getElementById('ovLine3').textContent = document.getElementById('locDiv').value.trim();
       document.getElementById('ovLine4').textContent = document.getElementById('locState').value.trim();
     }
-
     function syncOverlayFontSize() {
       const wrap = document.getElementById('camWrap');
       const ov = document.getElementById('liveOverlay');
-      if (!wrap || !ov) return;
+      if (!wrap || !ov || !wrap.clientWidth) return;
       const factor = parseFloat(document.getElementById('stampSize').value || '0.041');
-      const px = Math.max(12, Math.round(wrap.clientWidth * factor));
-      ov.style.fontSize = px + 'px';
+      ov.style.fontSize = Math.max(12, Math.round(wrap.clientWidth * factor)) + 'px';
     }
     window.addEventListener('resize', syncOverlayFontSize);
 
-    // ---------- MULTI-PROVIDER HIGH-ACCURACY GPS ENGINE ----------
-    function cleanPlaceName(str) {
-      if (!str) return '';
-      return String(str).replace(/\s+/g, ' ').trim();
-    }
-
-    function findIndianDivision(adminList, districtHint, cityHint) {
-      // 1. Check BigDataCloud administrative hierarchy for explicit "Division"
+    // =========================================================================
+    // 5. HIGH-ACCURACY MULTI-PROVIDER GPS ENGINE
+    // =========================================================================
+    function cleanPlaceName(s) { return s ? String(s).replace(/\s+/g, ' ').trim() : ''; }
+    function findIndianDivision(adminList, distHint, cityHint) {
       if (Array.isArray(adminList)) {
         for (const item of adminList) {
-          if (item && item.name && /division/i.test(item.name)) {
-            return cleanPlaceName(item.name);
-          }
+          if (item && item.name && /division/i.test(item.name)) return cleanPlaceName(item.name);
         }
       }
-      // 2. Check Jharkhand district -> division mapping
-      const candidates = [districtHint, cityHint].filter(Boolean).map(s => s.toLowerCase().replace(/\s*district$/i, '').trim());
-      for (const c of candidates) {
-        if (JH_DIVISIONS[c]) return JH_DIVISIONS[c];
-      }
-      // 3. Fallback to clean district name (only if different from city)
-      if (districtHint) {
-        const cleanDist = cleanPlaceName(districtHint);
-        if (!cityHint || cleanDist.toLowerCase() !== cityHint.toLowerCase()) {
-          return cleanDist;
-        }
+      const cands = [distHint, cityHint].filter(Boolean).map(s => s.toLowerCase().replace(/\s*district$/i, '').trim());
+      for (const c of cands) { if (JH_DIVISIONS[c]) return JH_DIVISIONS[c]; }
+      if (distHint) {
+        const cleanDist = cleanPlaceName(distHint);
+        if (!cityHint || cleanDist.toLowerCase() !== cityHint.toLowerCase()) return cleanDist;
       }
       return '';
     }
@@ -920,125 +1569,61 @@
           const res = await fetch(url, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return await res.json();
-        } finally {
-          clearTimeout(tid);
-        }
+        } finally { clearTimeout(tid); }
       };
-
-      // Run 3 free CORS-safe geocoders in parallel so Road + City + Division + State are ALL accurate
       const [bdcRes, nomRes, phoRes] = await Promise.allSettled([
         fetchJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`),
         fetchJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=en`),
         fetchJson(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`)
       ]);
-
       const bdc = bdcRes.status === 'fulfilled' ? bdcRes.value : null;
       const nom = nomRes.status === 'fulfilled' ? nomRes.value : null;
-      const pho = (phoRes.status === 'fulfilled' && phoRes.value && phoRes.value.features && phoRes.value.features[0])
-        ? phoRes.value.features[0].properties
-        : null;
+      const pho = (phoRes.status === 'fulfilled' && phoRes.value?.features?.[0]) ? phoRes.value.features[0].properties : null;
+      if (!bdc && !nom && !pho) throw new Error('Geocoding service reachable nahi hai');
 
-      if (!bdc && !nom && !pho) {
-        throw new Error('Internet ya geocoding service reachable nahi hai');
-      }
-
-      const na = (nom && nom.address) ? nom.address : {};
-      const adminList = (bdc && bdc.localityInfo && bdc.localityInfo.administrative) ? bdc.localityInfo.administrative : [];
-
-      // Line 4: State
-      const state = cleanPlaceName(
-        (bdc && bdc.principalSubdivision) || na.state || (pho && pho.state) || ''
-      );
-
-      // Line 2: City / Town
-      const city = cleanPlaceName(
-        na.city || na.town || (bdc && bdc.city) || (pho && pho.city) || na.county || na.state_district || ''
-      );
-
-      // Line 1: Exact Road / Street / Locality (priority: actual Road name, then Locality/Suburb)
+      const na = nom?.address || {};
+      const adminList = bdc?.localityInfo?.administrative || [];
+      const state = cleanPlaceName(bdc?.principalSubdivision || na.state || pho?.state || '');
+      const city = cleanPlaceName(na.city || na.town || bdc?.city || pho?.city || na.county || na.state_district || '');
       let road = cleanPlaceName(
-        na.road ||
-        (pho && pho.street) ||
-        na.pedestrian ||
-        na.residential ||
-        na.neighbourhood ||
-        na.suburb ||
-        na.quarter ||
-        (pho && (pho.locality || pho.district || pho.name)) ||
-        (bdc && bdc.locality) ||
-        na.village ||
-        ''
+        na.road || pho?.street || na.pedestrian || na.residential || na.neighbourhood ||
+        na.suburb || na.quarter || pho?.locality || pho?.district || pho?.name || bdc?.locality || na.village || ''
       );
-      // If road accidentally equals city, try neighbourhood/suburb/locality instead
       if (road && city && road.toLowerCase() === city.toLowerCase()) {
-        road = cleanPlaceName(na.neighbourhood || na.suburb || na.quarter || (bdc && bdc.locality) || road);
+        road = cleanPlaceName(na.neighbourhood || na.suburb || na.quarter || bdc?.locality || road);
       }
-
-      // Line 3: Division / District
-      const distRaw = cleanPlaceName(
-        na.state_district ||
-        (adminList.find(x => x.adminLevel === 5) || {}).name ||
-        na.county ||
-        (pho && pho.county) ||
-        ''
-      );
+      const distRaw = cleanPlaceName(na.state_district || (adminList.find(x => x.adminLevel === 5) || {}).name || na.county || pho?.county || '');
       const div = findIndianDivision(adminList, distRaw, city);
-
       return { road, city, div, state };
     }
 
     function getAccurateCoords() {
       return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) {
-          reject(new Error('Device me GPS support nahi hai'));
-          return;
-        }
-        if (gpsWatchId !== null) {
-          navigator.geolocation.clearWatch(gpsWatchId);
-          gpsWatchId = null;
-        }
-
-        let bestPos = null;
-        let settled = false;
-
+        if (!navigator.geolocation) { reject(new Error('GPS supported nahi hai')); return; }
+        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+        let bestPos = null, settled = false;
         const finish = (pos, err) => {
           if (settled) return;
           settled = true;
-          if (gpsWatchId !== null) {
-            navigator.geolocation.clearWatch(gpsWatchId);
-            gpsWatchId = null;
-          }
+          if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
           clearTimeout(maxTimer);
-          if (pos) resolve(pos);
-          else reject(err || new Error('GPS signal nahi mila'));
+          if (pos) resolve(pos); else reject(err || new Error('GPS signal nahi mila'));
         };
-
-        // Give GPS up to 6.5s to refine accuracy down to <= 35 meters
         const maxTimer = setTimeout(() => {
           if (bestPos) finish(bestPos);
-          else {
-            // One last fallback attempt with lower accuracy
-            navigator.geolocation.getCurrentPosition(
-              (p) => finish(p),
-              (e) => finish(null, e),
-              { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 }
-            );
-          }
+          else navigator.geolocation.getCurrentPosition(p => finish(p), e => finish(null, e), { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 });
         }, 6500);
-
         gpsWatchId = navigator.geolocation.watchPosition(
           (pos) => {
             if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
               bestPos = pos;
               document.getElementById('gpsAccText').textContent = `±${Math.round(pos.coords.accuracy)}m`;
             }
-            if (pos.coords.accuracy <= 35) {
-              finish(pos);
-            }
+            if (pos.coords.accuracy <= 35) finish(pos);
           },
           (err) => {
             if (bestPos) finish(bestPos);
-            else if (err.code === 1) finish(null, new Error('Location permission denied — Chrome settings me Allow karein'));
+            else if (err.code === 1) finish(null, new Error('Location permission denied — Allow karein'));
           },
           { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
         );
@@ -1047,36 +1632,28 @@
 
     async function detectGPS(manualTrigger = false) {
       if (isLocationLocked && !manualTrigger) return;
-      if (isLocationLocked && manualTrigger) {
-        showToast('Location locked hai — pehle Unlock karein', true);
-        return;
-      }
-
+      if (isLocationLocked && manualTrigger) { showToast('Location locked hai — pehle Unlock karein', true); return; }
       const btn = document.getElementById('gpsBtn');
       const chip = document.getElementById('camGpsChip');
       const statusTxt = document.getElementById('gpsStatusText');
-
       btn.textContent = 'Locating...';
       btn.disabled = true;
       chip.className = 'icon-chip gps-spin';
       chip.textContent = '📍 Finding...';
-      statusTxt.textContent = 'High-accuracy GPS lock kar rahe hain...';
+      statusTxt.textContent = 'High-accuracy GPS lock ho raha hai...';
 
       try {
         const pos = await getAccurateCoords();
         const { latitude, longitude, accuracy } = pos.coords;
         document.getElementById('gpsAccText').textContent = `GPS ±${Math.round(accuracy)}m`;
-        statusTxt.textContent = `Address fetch ho raha hai (${latitude.toFixed(5)}, ${longitude.toFixed(5)})...`;
-
+        statusTxt.textContent = `Fetching address (${latitude.toFixed(5)}, ${longitude.toFixed(5)})...`;
         const addr = await reverseGeocodeAccurate(latitude, longitude);
-
         if (addr.road || addr.city || addr.state) {
           document.getElementById('locRoad').value = addr.road || '';
           document.getElementById('locCity').value = addr.city || '';
           document.getElementById('locDiv').value = addr.div || '';
           document.getElementById('locState').value = addr.state || '';
         }
-
         saveLocationSettings();
         chip.className = 'icon-chip gps-ok';
         chip.textContent = '📍 GPS Live';
@@ -1085,15 +1662,17 @@
       } catch (err) {
         chip.className = 'icon-chip';
         chip.textContent = '📍 GPS';
-        statusTxt.textContent = err.message || 'GPS fail — HTTPS aur Location ON check karein';
-        if (manualTrigger) showToast(err.message || 'GPS detect nahi hua', true);
+        statusTxt.textContent = err.message || 'GPS detect nahi hua';
+        if (manualTrigger) showToast(err.message || 'GPS fail', true);
       } finally {
         btn.textContent = 'Refresh GPS';
         btn.disabled = false;
       }
     }
 
-    // ---------- CAMERA & PIXEL-EXACT 3:4 CAPTURE ----------
+    // =========================================================================
+    // 6. CAMERA & EXACT 3:4 TIMESTAMP PHOTO CAPTURE
+    // =========================================================================
     async function startCamera() {
       if (stream) stream.getTracks().forEach(t => t.stop());
       const ph = document.getElementById('camPlaceholder');
@@ -1110,65 +1689,42 @@
         syncOverlayFontSize();
       } catch (err) {
         ph.style.display = 'flex';
-        msg.textContent = 'Camera permission allow karein (HTTPS link zaroori hai)';
+        msg.textContent = 'Camera access nahi mila (PC par Upload Photo use karein ya Phone me Allow karein)';
       }
     }
-
     function switchCamera() {
       facingMode = facingMode === 'user' ? 'environment' : 'user';
       isMirrored = (facingMode === 'user');
       applyMirrorUI();
       startCamera();
     }
-
-    function toggleMirror() {
-      isMirrored = !isMirrored;
-      applyMirrorUI();
-    }
-
+    function toggleMirror() { isMirrored = !isMirrored; applyMirrorUI(); }
     function applyMirrorUI() {
       document.getElementById('video').classList.toggle('mirrored', isMirrored);
       document.getElementById('mirrorBtn').classList.toggle('active', isMirrored);
     }
 
-    // Crops video to exact 3:4 portrait matching live viewfinder & stamps crisp Timestamp Camera text
     function drawStampedImage(sourceEl, srcW, srcH, mirror, cropTo34 = true) {
       const canvas = document.getElementById('workCanvas');
-      let sx = 0, sy = 0, sw = srcW, sh = srcH;
-      let outW, outH;
-
+      let sx = 0, sy = 0, sw = srcW, sh = srcH, outW, outH;
       if (cropTo34) {
         const targetRatio = 3 / 4;
         const srcRatio = srcW / srcH;
-        if (srcRatio > targetRatio) {
-          sw = Math.round(srcH * targetRatio);
-          sx = Math.round((srcW - sw) / 2);
-        } else {
-          sh = Math.round(srcW / targetRatio);
-          sy = Math.round((srcH - sh) / 2);
-        }
-        outW = 1080;
-        outH = 1440;
+        if (srcRatio > targetRatio) { sw = Math.round(srcH * targetRatio); sx = Math.round((srcW - sw) / 2); }
+        else { sh = Math.round(srcW / targetRatio); sy = Math.round((srcH - sh) / 2); }
+        outW = 1080; outH = 1440;
       } else {
-        const maxDim = 1440;
-        const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
-        outW = Math.round(srcW * scale);
-        outH = Math.round(srcH * scale);
+        const scale = Math.min(1, 1440 / Math.max(srcW, srcH));
+        outW = Math.round(srcW * scale); outH = Math.round(srcH * scale);
       }
 
-      canvas.width = outW;
-      canvas.height = outH;
+      canvas.width = outW; canvas.height = outH;
       const ctx = canvas.getContext('2d');
-
       ctx.save();
-      if (mirror) {
-        ctx.translate(outW, 0);
-        ctx.scale(-1, 1);
-      }
+      if (mirror) { ctx.translate(outW, 0); ctx.scale(-1, 1); }
       ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, outW, outH);
       ctx.restore();
 
-      // Authentic Timestamp Camera Watermark (Roboto 400, crisp white, subtle tight drop shadow)
       const now = new Date();
       const lines = [formatStampDate(now), ...getLocationLines()];
       const factor = parseFloat(document.getElementById('stampSize').value || '0.041');
@@ -1178,16 +1734,14 @@
       const padY = Math.round(outH * 0.018);
 
       ctx.save();
-      ctx.font = `400 ${fontSize}px 'Roboto', 'Noto Sans', Arial, sans-serif`;
+      ctx.font = `400 ${fontSize}px 'Roboto', Arial, sans-serif`;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
       ctx.lineJoin = 'round';
       ctx.miterLimit = 2;
-
       for (let i = 0; i < lines.length; i++) {
         const text = lines[lines.length - 1 - i];
         const y = outH - padY - (i * lineHeight);
-        // Subtle crisp outline + tight shadow matching native Timestamp Camera
         ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
         ctx.shadowBlur = Math.max(2, Math.round(fontSize * 0.09));
         ctx.shadowOffsetX = 1;
@@ -1200,17 +1754,24 @@
       }
       ctx.restore();
 
-      return { dataUrl: canvas.toDataURL('image/jpeg', 0.92), now };
+      const fullDataUrl = canvas.toDataURL('image/jpeg', 0.91);
+
+      // Create cloud-optimized copy (~70-100KB) for fast Firestore sync & PC Chrome viewing
+      const cCan = document.getElementById('cloudCanvas');
+      const cScale = Math.min(1, 760 / Math.max(outW, outH));
+      cCan.width = Math.round(outW * cScale);
+      cCan.height = Math.round(outH * cScale);
+      cCan.getContext('2d').drawImage(canvas, 0, 0, cCan.width, cCan.height);
+      const cloudDataUrl = cCan.toDataURL('image/jpeg', 0.74);
+
+      return { fullDataUrl, cloudDataUrl, now };
     }
 
     async function capturePunch(type) {
       const v = document.getElementById('video');
-      if (!stream || !v.videoWidth) {
-        showToast('Pehle camera start karein ya Upload use karein', true);
-        return;
-      }
-      const { dataUrl, now } = drawStampedImage(v, v.videoWidth, v.videoHeight, isMirrored, true);
-      await savePunchRecord(type, now, dataUrl);
+      if (!stream || !v.videoWidth) { showToast('Pehle camera start karein ya Upload use karein', true); return; }
+      const { fullDataUrl, cloudDataUrl, now } = drawStampedImage(v, v.videoWidth, v.videoHeight, isMirrored, true);
+      await savePunchRecord(type, now, fullDataUrl, cloudDataUrl);
     }
 
     function handleFallbackUpload(e) {
@@ -1233,22 +1794,23 @@
     async function processUploadedPunch(type) {
       if (!pendingUploadImg) return;
       closeModal('uploadModal');
-      const { dataUrl, now } = drawStampedImage(
-        pendingUploadImg,
-        pendingUploadImg.naturalWidth,
-        pendingUploadImg.naturalHeight,
-        false,
-        false
+      const { fullDataUrl, cloudDataUrl, now } = drawStampedImage(
+        pendingUploadImg, pendingUploadImg.naturalWidth, pendingUploadImg.naturalHeight, false, false
       );
       pendingUploadImg = null;
-      await savePunchRecord(type, now, dataUrl);
+      await savePunchRecord(type, now, fullDataUrl, cloudDataUrl);
     }
 
-    async function savePunchRecord(type, now, photoDataUrl) {
+    async function savePunchRecord(type, now, fullDataUrl, cloudDataUrl) {
       const dateStr = formatYMD(now);
       const timeStr = formatHMS(now);
       const locStr = getLocationLines().join(', ');
-      const all = await dbGetAll();
+      const all = await storeGetAll('records');
+      const holMap = getActiveHolidayMap();
+
+      // Remove any leave entry on the same date if user actually worked
+      await storeDelete('leaves', dateStr);
+      deleteLeaveFromCloud(dateStr);
 
       let rec = null;
       if (type === 'OUT') {
@@ -1257,37 +1819,45 @@
           rec = openRecs[0];
           rec.outTime = timeStr;
           rec.outTs = now.getTime();
-          rec.outPhoto = photoDataUrl;
+          rec.outPhoto = cloudDataUrl;
           rec.outLocation = locStr;
           rec.durationMs = Math.max(0, rec.outTs - rec.inTs);
+          rec.updatedAt = Date.now();
         }
       }
 
       if (!rec) {
         rec = {
-          id: 'rec_' + now.getTime(),
+          id: 'rec_' + dateStr + '_' + now.getTime(),
           date: dateStr,
           inTime: type === 'IN' ? timeStr : '',
           inTs: type === 'IN' ? now.getTime() : null,
-          inPhoto: type === 'IN' ? photoDataUrl : '',
+          inPhoto: type === 'IN' ? cloudDataUrl : '',
           inLocation: type === 'IN' ? locStr : '',
           outTime: type === 'OUT' ? timeStr : '',
           outTs: type === 'OUT' ? now.getTime() : null,
-          outPhoto: type === 'OUT' ? photoDataUrl : '',
+          outPhoto: type === 'OUT' ? cloudDataUrl : '',
           outLocation: type === 'OUT' ? locStr : '',
-          durationMs: 0
+          durationMs: 0,
+          updatedAt: Date.now()
         };
       }
 
-      await dbPut(rec);
-      const fname = `IMG_${dateStr.replace(/-/g, '')}_${timeStr.replace(/:/g, '')}_${type}.jpg`;
-      showToast(type === 'IN' ? 'Punch IN Saved!' : 'Punch OUT Saved!');
-      await updateDutyStatus();
+      await storePut('records', rec);
+      pushRecordToCloud(rec);
 
-      if (document.getElementById('autoDownload').value === 'yes') {
-        triggerDownload(photoDataUrl, fname);
+      const fname = `IMG_${dateStr.replace(/-/g, '')}_${timeStr.replace(/:/g, '')}_${type}.jpg`;
+      if (type === 'OUT' && rec.inTs && rec.outTs && holMap[rec.date]) {
+        showToast(`Holiday Worked! +1 Leave added to Balance 🎉`);
+      } else {
+        showToast(type === 'IN' ? 'Punch IN Saved!' : 'Punch OUT Saved!');
       }
-      openPhotoPreview(photoDataUrl, `${type === 'IN' ? 'Punch IN' : 'Punch OUT'} • ${formatStampDate(now)}`, fname);
+
+      await renderAllViews();
+      if (document.getElementById('autoDownload').value === 'yes') {
+        triggerDownload(fullDataUrl, fname);
+      }
+      openPhotoPreview(fullDataUrl, `${type === 'IN' ? 'Punch IN' : 'Punch OUT'} • ${formatStampDate(now)}`, fname);
     }
 
     function openPhotoPreview(dataUrl, title, filename) {
@@ -1306,115 +1876,566 @@
         const blob = await res.blob();
         const file = new File([blob], currentPreviewFilename, { type: 'image/jpeg' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'WorkStamp Photo' });
+          await navigator.share({ files: [file], title: 'WorkStamp Pro Photo' });
         } else {
           triggerDownload(currentPreviewDataUrl, currentPreviewFilename);
         }
-      } catch (e) {
-        // User cancelled share
-      }
+      } catch (e) {}
     }
 
-    function triggerDownload(dataUrl, filename) {
+    function triggerDownload(url, filename) {
       const a = document.createElement('a');
-      a.href = dataUrl;
+      a.href = url;
       a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
     }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
+    // =========================================================================
+    // 7. CORE ATTENDANCE + HOLIDAY + LEAVE BALANCE CALCULATION ENGINE
+    // =========================================================================
+    async function computeFullState() {
+      const records = await storeGetAll('records');
+      const leaves = await storeGetAll('leaves');
+      const holMap = getActiveHolidayMap();
 
-    // ---------- LIVE CLOCK & DUTY TIMER ----------
-    let activeInTs = null;
-
-    async function updateDutyStatus() {
-      const all = await dbGetAll();
-      const open = all.filter(r => r.inTs && !r.outTs).sort((a, b) => b.inTs - a.inTs);
-      activeInTs = open.length ? open[0].inTs : null;
-      refreshDutyPill();
-    }
-
-    function refreshDutyPill() {
-      const pill = document.getElementById('dutyPill');
-      const txt = document.getElementById('dutyText');
-      if (activeInTs) {
-        pill.classList.add('on');
-        txt.textContent = 'On Duty ' + formatTimer(Date.now() - activeInTs);
-      } else {
-        pill.classList.remove('on');
-        txt.textContent = 'Off Duty';
-      }
-    }
-
-    setInterval(() => {
-      document.getElementById('ovTime').textContent = formatStampDate(new Date());
-      if (activeInTs) refreshDutyPill();
-    }, 1000);
-
-    // ---------- RECORDS & EXCEL EXPORT ----------
-    async function renderRecords() {
-      const monthVal = document.getElementById('monthFilter').value;
-      const all = await dbGetAll();
-      const filtered = all
-        .filter(r => !monthVal || (r.date && r.date.startsWith(monthVal)))
-        .sort((a, b) => (b.date + (b.inTime || '')).localeCompare(a.date + (a.inTime || '')));
-
-      const uniqueDays = new Set(filtered.map(r => r.date)).size;
-      let totalMs = 0;
-      let completedCount = 0;
-      filtered.forEach(r => {
-        if (r.durationMs > 0) {
-          totalMs += r.durationMs;
-          completedCount++;
+      // Calculate Holiday Comp-Offs earned dynamically:
+      // Any active holiday date where user has BOTH Punch IN & Punch OUT -> Working Day + (+1 Holiday Leave)
+      const holidayWorkedDates = new Map();
+      records.forEach(r => {
+        if (r.date && holMap[r.date] && r.inTs && r.outTs) {
+          holidayWorkedDates.set(r.date, { date: r.date, holidayName: holMap[r.date].name, durationMs: r.durationMs || 0 });
         }
       });
 
-      document.getElementById('stDays').textContent = uniqueDays;
-      document.getElementById('stHours').textContent = formatDuration(totalMs);
-      document.getElementById('stAvg').textContent = completedCount ? formatDuration(totalMs / completedCount) : '0h 0m';
+      const paidQuota = parseInt(document.getElementById('paidQuota').value || '12', 10);
+      const sickQuota = parseInt(document.getElementById('sickQuota').value || '6', 10);
 
-      const container = document.getElementById('recordsList');
+      let paidUsed = 0, sickUsed = 0, compUsed = 0;
+      leaves.forEach(l => {
+        if (l.type === 'Paid Leave') paidUsed++;
+        else if (l.type === 'Sick Leave') sickUsed++;
+        else if (l.type === 'Comp-Off Leave') compUsed++;
+      });
+
+      const compEarned = holidayWorkedDates.size;
+      const paidRem = Math.max(0, paidQuota - paidUsed);
+      const sickRem = Math.max(0, sickQuota - sickUsed);
+      const compRem = Math.max(0, compEarned - compUsed);
+      const totalAvail = paidRem + sickRem + compRem;
+
+      // Detect unmarked past days within 7-day window (Mon-Sat, not active holiday, no punch, no leave)
+      const punchedDates = new Set(records.map(r => r.date));
+      const leaveDates = new Set(leaves.map(l => l.date));
+      const pendingDays = [];
+      const winDays = parseInt(document.getElementById('leaveWindowDays').value || '7', 10);
+      const scanDays = Math.min(7, winDays);
+      const today = new Date();
+      for (let i = 1; i <= scanDays; i++) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        const ymd = formatYMD(d);
+        const dow = d.getDay();
+        if (dow === 0) continue; // Skip Sunday
+        if (holMap[ymd]) continue; // Auto-marked holiday
+        if (punchedDates.has(ymd) || leaveDates.has(ymd)) continue;
+        pendingDays.push({ date: ymd, dayName: DAYS[dow], daysAgo: i });
+      }
+
+      return {
+        records, leaves, holMap, holidayWorkedDates,
+        balances: { paidQuota, paidUsed, paidRem, sickQuota, sickUsed, sickRem, compEarned, compUsed, compRem, totalAvail },
+        pendingDays
+      };
+    }
+
+    function buildMonthTimeline(monthVal, state) {
+      const { records, leaves, holMap } = state;
+      const items = [];
+      const recByDate = {};
+
+      records.forEach(r => {
+        if (!monthVal || (r.date && r.date.startsWith(monthVal))) {
+          if (!recByDate[r.date]) recByDate[r.date] = [];
+          recByDate[r.date].push(r);
+        }
+      });
+
+      const leaveByDate = {};
+      leaves.forEach(l => {
+        if (!monthVal || (l.date && l.date.startsWith(monthVal))) {
+          leaveByDate[l.date] = l;
+        }
+      });
+
+      // Collect all relevant dates in this month: punched dates + leave dates + active holiday dates
+      const dateSet = new Set([...Object.keys(recByDate), ...Object.keys(leaveByDate)]);
+      Object.keys(holMap).forEach(hDate => {
+        if (!monthVal || hDate.startsWith(monthVal)) dateSet.add(hDate);
+      });
+
+      const sortedDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+
+      sortedDates.forEach(date => {
+        const recs = recByDate[date] || [];
+        const lv = leaveByDate[date];
+        const hol = holMap[date];
+
+        if (recs.length > 0) {
+          recs.forEach(r => {
+            const isComplete = !!(r.inTs && r.outTs);
+            const isOpen = !!(r.inTs && !r.outTs);
+            let status = isOpen ? 'On Duty' : 'Present';
+            let remark = '';
+            if (hol) {
+              if (isComplete) { status = 'Holiday Worked'; remark = `${hol.name} (+1 Holiday Leave Credited)`; }
+              else if (isOpen) { status = 'On Duty'; remark = `${hol.name} (Punch OUT to earn +1 Leave)`; }
+              else { status = 'Holiday Worked'; remark = hol.name; }
+            }
+            items.push({
+              kind: 'punch',
+              id: r.id,
+              date,
+              status,
+              inTime: r.inTime || '',
+              outTime: r.outTime || '',
+              durationMs: r.durationMs || 0,
+              otMs: calcOtMs(r.durationMs || 0),
+              location: r.inLocation || r.outLocation || '-',
+              remark,
+              inPhoto: r.inPhoto || '',
+              outPhoto: r.outPhoto || '',
+              raw: r
+            });
+          });
+        } else if (lv) {
+          items.push({
+            kind: 'leave',
+            id: lv.date,
+            date,
+            status: lv.type,
+            inTime: '-',
+            outTime: '-',
+            durationMs: 0,
+            otMs: 0,
+            location: '-',
+            remark: lv.reason || 'Marked Leave',
+            inPhoto: '',
+            outPhoto: '',
+            raw: lv
+          });
+        } else if (hol) {
+          items.push({
+            kind: 'holiday',
+            id: 'hol_' + date,
+            date,
+            status: 'Holiday',
+            inTime: '-',
+            outTime: '-',
+            durationMs: 0,
+            otMs: 0,
+            location: '-',
+            remark: `${hol.name} (Auto Holiday)`,
+            inPhoto: '',
+            outPhoto: '',
+            raw: hol
+          });
+        }
+      });
+
+      return items;
+    }
+
+    function statusBadgeHTML(status) {
+      const map = {
+        'Present': 'b-present',
+        'On Duty': 'b-onduty',
+        'Holiday': 'b-holiday',
+        'Holiday Worked': 'b-holwork',
+        'Paid Leave': 'b-paid',
+        'Sick Leave': 'b-sick',
+        'Comp-Off Leave': 'b-compoff'
+      };
+      return `<span class="badge ${map[status] || 'b-present'}">${status}</span>`;
+    }
+
+    // =========================================================================
+    // 8. RENDER ALL VIEWS (Header, Records, Leaves, Holidays)
+    // =========================================================================
+    async function renderAllViews() {
+      const state = await computeFullState();
+
+      // Update Topbar & Quick Leave Balances
+      const b = state.balances;
+      document.getElementById('topLeaveText').textContent = `${b.totalAvail} Left`;
+      document.getElementById('qPaidBal').textContent = b.paidRem;
+      document.getElementById('qSickBal').textContent = b.sickRem;
+      document.getElementById('qCompBal').textContent = b.compRem;
+
+      // Update Today Holiday Banner on Camera
+      const todayYmd = formatYMD(new Date());
+      const banner = document.getElementById('todayHolidayBanner');
+      if (state.holMap[todayYmd]) {
+        const worked = state.holidayWorkedDates.has(todayYmd);
+        document.getElementById('todayHolidayMsg').textContent = worked
+          ? `✅ Today is ${state.holMap[todayYmd].name} — Marked Working & +1 Holiday Leave Credited!`
+          : `🎉 Today is ${state.holMap[todayYmd].name} (Holiday)! Punch IN & OUT to count as Working Day & earn +1 Leave.`;
+        banner.classList.add('show');
+      } else {
+        banner.classList.remove('show');
+      }
+
+      // Update Active Duty Timer
+      const open = state.records.filter(r => r.inTs && !r.outTs).sort((a, b) => b.inTs - a.inTs);
+      activeInTs = open.length ? open[0].inTs : null;
+      refreshDutyPill();
+
+      renderRecords(state);
+      renderLeaves(state);
+      renderHolidays(state);
+    }
+
+    async function renderRecords(passedState = null) {
+      const state = passedState || await computeFullState();
+      const monthVal = document.getElementById('monthFilter').value;
+      const viewFilter = document.getElementById('recordViewFilter').value;
+      const allItems = buildMonthTimeline(monthVal, state);
+
+      // Compute Monthly KPIs
+      const workingDates = new Set();
+      let totalMs = 0, totalOtMs = 0, holAutoCount = 0, holWorkedCount = 0;
+      allItems.forEach(it => {
+        if (it.kind === 'punch') {
+          workingDates.add(it.date);
+          totalMs += it.durationMs;
+          totalOtMs += it.otMs;
+          if (it.status === 'Holiday Worked') holWorkedCount++;
+        } else if (it.kind === 'holiday') {
+          holAutoCount++;
+        }
+      });
+
+      document.getElementById('stDays').textContent = workingDates.size;
+      document.getElementById('stHours').textContent = formatDuration(totalMs);
+      document.getElementById('stOT').textContent = formatDuration(totalOtMs);
+      document.getElementById('stHolComp').textContent = `${holAutoCount} / ${holWorkedCount}`;
+
+      // Compact pending leave reminder in Records tab
+      const alertBox = document.getElementById('recordsPendingAlert');
+      if (state.pendingDays.length > 0) {
+        alertBox.innerHTML = `
+          <div class="pending-box" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12.5px; color:#fcd34d;">⏳ <strong>${state.pendingDays.length} unmarked day(s)</strong> in last 7 days — 1 week me Paid/Sick leave mark karein.</span>
+            <button class="btn btn-amber btn-xs" onclick="switchTab('leaves')">Mark Leave →</button>
+          </div>
+        `;
+      } else {
+        alertBox.innerHTML = '';
+      }
+
+      // Apply dropdown filter
+      const filtered = allItems.filter(it => {
+        if (viewFilter === 'punches') return it.kind === 'punch';
+        if (viewFilter === 'ot') return it.kind === 'punch' && it.otMs > 0;
+        if (viewFilter === 'leaves') return it.kind === 'leave' || it.kind === 'holiday';
+        return true;
+      });
+
+      // Render Mobile Cards
+      const listEl = document.getElementById('recordsList');
+      const tbodyEl = document.getElementById('recordsTableBody');
+
       if (!filtered.length) {
-        container.innerHTML = '<div class="empty-state">Is mahine ka koi attendance record nahi hai.</div>';
+        listEl.innerHTML = '<div class="empty-state">Is mahine ka koi record nahi mila.</div>';
+        tbodyEl.innerHTML = '<tr><td colspan="9" class="empty-state">Is mahine ka koi record nahi mila.</td></tr>';
         return;
       }
 
-      container.innerHTML = filtered.map(r => {
-        const dObj = new Date(r.date + 'T00:00:00');
-        const dayName = isNaN(dObj) ? '' : DAYS[dObj.getDay()];
-        const isOpen = r.inTs && !r.outTs;
-        const durBadge = isOpen
-          ? `<span class="rec-dur active">On Duty</span>`
-          : `<span class="rec-dur">${formatDuration(r.durationMs)}</span>`;
-        const loc = r.inLocation || r.outLocation || '-';
+      listEl.innerHTML = filtered.map(it => {
+        const dayName = getDayName(it.date);
+        const otBadge = it.otMs > 0 ? `<span class="badge b-ot">OT +${formatDuration(it.otMs)}</span>` : '';
         return `
           <div class="record-item">
             <div class="rec-top">
-              <div class="rec-date">${r.date} (${dayName})</div>
-              ${durBadge}
+              <div class="rec-date">${formatShortDate(it.date)} (${dayName})</div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                ${statusBadgeHTML(it.status)}
+                ${otBadge}
+              </div>
             </div>
-            <div class="rec-times">
-              <div><small style="color:var(--muted);">IN</small><br><strong>${r.inTime || '--:--:--'}</strong></div>
-              <div><small style="color:var(--muted);">OUT</small><br><strong>${r.outTime || '--:--:--'}</strong></div>
+            ${it.kind === 'punch' ? `
+              <div class="rec-times">
+                <div><small style="color:var(--muted);">IN</small><br><strong>${it.inTime || '--:--'}</strong></div>
+                <div><small style="color:var(--muted);">OUT</small><br><strong>${it.outTime || '--:--'}</strong></div>
+                <div><small style="color:var(--muted);">WORKED</small><br><strong>${formatDuration(it.durationMs)}</strong></div>
+              </div>
+              <div class="rec-loc">📍 ${it.location}${it.remark ? `<br>✨ ${it.remark}` : ''}</div>
+              <div class="rec-actions">
+                ${it.inPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${it.id}','in')">📷 IN Photo</button>` : ''}
+                ${it.outPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${it.id}','out')">📷 OUT Photo</button>` : ''}
+                <button class="thumb-btn" onclick="openEditModal('${it.id}')">✏️ Edit</button>
+                <button class="thumb-btn del" onclick="deleteRecord('${it.id}')">🗑️</button>
+              </div>
+            ` : `
+              <div class="rec-loc">${it.kind === 'holiday' ? '🎉' : '📝'} ${it.remark}</div>
+              <div class="rec-actions">
+                ${it.kind === 'leave' ? `<button class="thumb-btn del" onclick="deleteLeave('${it.date}')">🗑️ Remove Leave</button>` : ''}
+                ${it.kind === 'holiday' ? `<button class="thumb-btn" onclick="openManualModalForDate('${it.date}')">+ Mark Holiday Worked</button>` : ''}
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      // Render Desktop PC Chrome Table
+      tbodyEl.innerHTML = filtered.map(it => {
+        const dayName = getDayName(it.date);
+        const otCell = it.otMs > 0 ? `<span class="badge b-ot">+${formatDuration(it.otMs)}</span>` : '<span style="color:var(--muted);">-</span>';
+        const photosCell = it.kind === 'punch'
+          ? `${it.inPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${it.id}','in')">IN</button> ` : ''}${it.outPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${it.id}','out')">OUT</button>` : (!it.inPhoto ? '-' : '')}`
+          : '-';
+        const actionsCell = it.kind === 'punch'
+          ? `<button class="thumb-btn" onclick="openEditModal('${it.id}')">Edit</button> <button class="thumb-btn del" style="margin-left:4px;" onclick="deleteRecord('${it.id}')">Del</button>`
+          : (it.kind === 'leave'
+            ? `<button class="thumb-btn del" onclick="deleteLeave('${it.date}')">Remove</button>`
+            : `<button class="thumb-btn" onclick="openManualModalForDate('${it.date}')">Add Work</button>`);
+        return `
+          <tr>
+            <td><strong>${it.date}</strong> <small style="color:var(--muted);">(${dayName})</small></td>
+            <td>${statusBadgeHTML(it.status)}</td>
+            <td>${it.inTime || '-'}</td>
+            <td>${it.outTime || '-'}</td>
+            <td><strong>${it.kind === 'punch' ? formatDuration(it.durationMs) : '-'}</strong></td>
+            <td>${otCell}</td>
+            <td style="max-width:240px; color:var(--muted);">${it.kind === 'punch' ? (it.remark ? `${it.remark} • ${it.location}` : it.location) : it.remark}</td>
+            <td style="white-space:nowrap;">${photosCell}</td>
+            <td style="white-space:nowrap;">${actionsCell}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderLeaves(state) {
+      const b = state.balances;
+      document.getElementById('lwPaidRem').innerHTML = `${b.paidRem} <span>/ ${b.paidQuota} left</span>`;
+      document.getElementById('lwPaidQuota').textContent = b.paidQuota;
+      document.getElementById('lwPaidUsed').textContent = b.paidUsed;
+      document.getElementById('lwPaidBal2').textContent = b.paidRem;
+      document.getElementById('lwPaidBar').style.width = `${b.paidQuota ? Math.round((b.paidRem / b.paidQuota) * 100) : 0}%`;
+
+      document.getElementById('lwSickRem').innerHTML = `${b.sickRem} <span>/ ${b.sickQuota} left</span>`;
+      document.getElementById('lwSickQuota').textContent = b.sickQuota;
+      document.getElementById('lwSickUsed').textContent = b.sickUsed;
+      document.getElementById('lwSickBal2').textContent = b.sickRem;
+      document.getElementById('lwSickBar').style.width = `${b.sickQuota ? Math.round((b.sickRem / b.sickQuota) * 100) : 0}%`;
+
+      document.getElementById('lwCompRem').innerHTML = `${b.compRem} <span>left</span>`;
+      document.getElementById('lwCompEarned').textContent = b.compEarned;
+      document.getElementById('lwCompUsed').textContent = b.compUsed;
+      document.getElementById('lwCompBar').style.width = `${b.compEarned ? Math.round((b.compRem / b.compEarned) * 100) : 0}%`;
+
+      // Pending 7-day unmarked days
+      const pBox = document.getElementById('pendingLeavesBox');
+      const pList = document.getElementById('pendingLeavesList');
+      if (state.pendingDays.length > 0) {
+        pBox.style.display = 'block';
+        pList.innerHTML = state.pendingDays.map(p => `
+          <div class="pending-row">
+            <div>
+              <strong>${formatShortDate(p.date)} (${p.dayName})</strong>
+              <span style="font-size:11px; color:var(--muted); margin-left:6px;">${p.daysAgo}d ago</span>
             </div>
-            <div class="rec-loc">📍 ${loc}</div>
-            <div class="rec-actions">
-              ${r.inPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${r.id}','in')">📷 IN Photo</button>` : ''}
-              ${r.outPhoto ? `<button class="thumb-btn" onclick="viewStoredPhoto('${r.id}','out')">📷 OUT Photo</button>` : ''}
-              <button class="thumb-btn" onclick="openEditModal('${r.id}')">✏️ Edit</button>
-              <button class="thumb-btn del" onclick="deleteRecord('${r.id}')">🗑️ Delete</button>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-xs" style="color:#67e8f9;" onclick="quickMarkLeave('${p.date}','Paid Leave')">Paid</button>
+              <button class="btn btn-secondary btn-xs" style="color:#fca5a5;" onclick="quickMarkLeave('${p.date}','Sick Leave')">Sick</button>
+              ${b.compRem > 0 ? `<button class="btn btn-secondary btn-xs" style="color:#fcd34d;" onclick="quickMarkLeave('${p.date}','Comp-Off Leave')">Comp-Off</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } else {
+        pBox.style.display = 'none';
+      }
+
+      // Earned Holiday Comp-Off Log
+      const compEl = document.getElementById('compOffEarnedList');
+      const earnedArr = Array.from(state.holidayWorkedDates.values()).sort((a, b) => b.date.localeCompare(a.date));
+      if (!earnedArr.length) {
+        compEl.innerHTML = '<div class="empty-state" style="padding:16px;">Abhi kisi Holiday par kaam karke Comp-Off earn nahi hua hai.</div>';
+      } else {
+        compEl.innerHTML = earnedArr.map(c => `
+          <div class="pending-row">
+            <div>
+              <strong>${c.holidayName}</strong> <small style="color:var(--muted);">(${formatShortDate(c.date)})</small>
+              <div style="font-size:11px; color:var(--muted);">Worked ${formatDuration(c.durationMs)} → Automatic Leave Credited</div>
+            </div>
+            <span class="badge b-holwork">+1 Holiday Leave</span>
+          </div>
+        `).join('');
+      }
+
+      // Consumed Leave History
+      const histEl = document.getElementById('leavesHistoryList');
+      const sortedLeaves = [...state.leaves].sort((a, b) => b.date.localeCompare(a.date));
+      if (!sortedLeaves.length) {
+        histEl.innerHTML = '<div class="empty-state" style="padding:16px;">Abhi koi Paid, Sick ya Comp-Off leave consume nahi hui hai.</div>';
+      } else {
+        histEl.innerHTML = sortedLeaves.map(l => `
+          <div class="pending-row">
+            <div>
+              <strong>${formatShortDate(l.date)} (${getDayName(l.date)})</strong>
+              <div style="font-size:11.5px; color:var(--muted);">${l.reason || 'No remark'}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:7px;">
+              ${statusBadgeHTML(l.type)}
+              <button class="thumb-btn del" style="margin-left:0;" onclick="deleteLeave('${l.date}')">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderHolidays(state) {
+      const grid = document.getElementById('holidaysGrid');
+      const allHols = getAllHolidays();
+      const incRest = isRestrictedEnabled();
+
+      grid.innerHTML = allHols.map(h => {
+        const parts = h.date.split('-');
+        const dd = parts[2];
+        const mm = MONTHS[parseInt(parts[1], 10) - 1];
+        const dayName = getDayName(h.date);
+        const isWorked = state.holidayWorkedDates.has(h.date);
+        const isCustom = h.type === 'custom';
+
+        let badgeHtml = '';
+        if (isWorked) {
+          badgeHtml = '<span class="badge b-holwork">Worked (+1 Leave)</span>';
+        } else if (h.type === 'restricted' && !incRest) {
+          badgeHtml = '<span class="badge b-restricted">Restricted (Muslim)</span>';
+        } else if (h.type === 'optional') {
+          badgeHtml = '<span class="badge b-holiday">Optional • Auto</span>';
+        } else {
+          badgeHtml = '<span class="badge b-holiday">Auto Holiday</span>';
+        }
+
+        return `
+          <div class="hol-card">
+            <div class="hol-left">
+              <div class="hol-date-box">
+                <span class="d">${dd}</span>
+                <span class="m">${mm}</span>
+              </div>
+              <div class="hol-info">
+                <h3>${h.name}</h3>
+                <p>${dayName}, ${parts[0]}${h.remark ? ' • ' + h.remark : ''}</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+              ${badgeHtml}
+              ${isCustom ? `<button class="thumb-btn del" style="padding:3px 7px; font-size:10px;" onclick="deleteCustomHoliday('${h.date}')">Remove</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
+    // =========================================================================
+    // 9. LEAVE ACTIONS (7-Day Window Enforcement) & MANUAL PUNCH ACTIONS
+    // =========================================================================
+    function openLeaveModal(prefillDate = null) {
+      const today = new Date();
+      const winDays = parseInt(document.getElementById('leaveWindowDays').value || '7', 10);
+      const minDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - winDays);
+      const lDateEl = document.getElementById('lDate');
+      lDateEl.min = formatYMD(minDate);
+      lDateEl.max = formatYMD(today);
+      lDateEl.value = prefillDate || formatYMD(today);
+      document.getElementById('lReason').value = '';
+      document.getElementById('leaveWindowHint').textContent = winDays <= 7
+        ? `Aap aaj ya pichle 7 dino (${formatShortDate(lDateEl.min)} se ${formatShortDate(lDateEl.max)}) ke andar ki date ko Paid, Sick, ya Comp-Off Leave mark kar sakte hain.`
+        : `Backdated window: last ${winDays} days allowed.`;
+      document.getElementById('leaveModal').classList.add('open');
+    }
+
+    async function quickMarkLeave(dateStr, leaveType) {
+      await applyLeaveCore(dateStr, leaveType, 'Marked from 7-day pending alert');
+    }
+
+    async function saveLeaveEntry() {
+      const dateStr = document.getElementById('lDate').value;
+      const leaveType = document.getElementById('lType').value;
+      const reason = document.getElementById('lReason').value.trim();
+      if (!dateStr) { showToast('Date select karein', true); return; }
+      const ok = await applyLeaveCore(dateStr, leaveType, reason);
+      if (ok) closeModal('leaveModal');
+    }
+
+    async function applyLeaveCore(dateStr, leaveType, reason) {
+      const winDays = parseInt(document.getElementById('leaveWindowDays').value || '7', 10);
+      const today = new Date();
+      const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+      const targetZero = new Date(dateStr + 'T00:00:00').getTime();
+      const diffDays = Math.round((todayZero - targetZero) / 86400000);
+
+      if (diffDays < 0) {
+        showToast('Future date par leave mark nahi kar sakte', true);
+        return false;
+      }
+      if (diffDays > winDays) {
+        showToast(`Sirf pichle ${winDays} din (1 week) tak ki leave mark kar sakte hain`, true);
+        return false;
+      }
+
+      const state = await computeFullState();
+      const b = state.balances;
+      if (leaveType === 'Paid Leave' && b.paidRem <= 0) { showToast('Paid Leave balance 0 hai!', true); return false; }
+      if (leaveType === 'Sick Leave' && b.sickRem <= 0) { showToast('Sick Leave balance 0 hai!', true); return false; }
+      if (leaveType === 'Comp-Off Leave' && b.compRem <= 0) { showToast('Holiday Comp-Off balance 0 hai!', true); return false; }
+
+      const leaveObj = { date: dateStr, type: leaveType, reason: reason || '', updatedAt: Date.now() };
+      await storePut('leaves', leaveObj);
+      pushLeaveToCloud(leaveObj);
+      await renderAllViews();
+      showToast(`${leaveType} marked for ${formatShortDate(dateStr)}!`);
+      return true;
+    }
+
+    async function deleteLeave(dateStr) {
+      if (!confirm(`${formatShortDate(dateStr)} ki leave remove karein?`)) return;
+      await storeDelete('leaves', dateStr);
+      deleteLeaveFromCloud(dateStr);
+      await renderAllViews();
+      showToast('Leave removed & balance restored');
+    }
+
+    function openCustomHolidayModal() {
+      document.getElementById('chDate').value = '2027-01-01';
+      document.getElementById('chName').value = '';
+      document.getElementById('customHolModal').classList.add('open');
+    }
+
+    async function saveCustomHoliday() {
+      const date = document.getElementById('chDate').value;
+      const name = document.getElementById('chName').value.trim();
+      if (!date || !name) { showToast('Date aur Holiday name dalein', true); return; }
+      const list = getCustomHolidays().filter(h => h.date !== date);
+      list.push({ date, name, type: 'custom', remark: 'Custom Holiday' });
+      setCustomHolidays(list);
+      closeModal('customHolModal');
+      await renderAllViews();
+      showToast('Custom Holiday added!');
+    }
+
+    async function deleteCustomHoliday(date) {
+      const list = getCustomHolidays().filter(h => h.date !== date);
+      setCustomHolidays(list);
+      await renderAllViews();
+      showToast('Custom Holiday removed');
+    }
+
     async function viewStoredPhoto(id, kind) {
-      const all = await dbGetAll();
+      const all = await storeGetAll('records');
       const rec = all.find(r => r.id === id);
       if (!rec) return;
       const src = kind === 'in' ? rec.inPhoto : rec.outPhoto;
@@ -1423,15 +2444,15 @@
     }
 
     async function deleteRecord(id) {
-      if (!confirm('Is attendance record ko delete karein?')) return;
-      await dbDelete(id);
-      await updateDutyStatus();
-      await renderRecords();
+      if (!confirm('Is attendance punch ko delete karein?')) return;
+      await storeDelete('records', id);
+      deleteRecordFromCloud(id);
+      await renderAllViews();
       showToast('Record deleted');
     }
 
     function openManualModal() {
-      document.getElementById('manualTitle').textContent = 'Manual Attendance Entry';
+      document.getElementById('manualTitle').textContent = 'Manual Punch Entry';
       document.getElementById('editRecId').value = '';
       document.getElementById('mDate').value = formatYMD(new Date());
       document.getElementById('mIn').value = '09:30:00';
@@ -1440,11 +2461,16 @@
       document.getElementById('manualModal').classList.add('open');
     }
 
+    function openManualModalForDate(dateStr) {
+      openManualModal();
+      document.getElementById('mDate').value = dateStr;
+    }
+
     async function openEditModal(id) {
-      const all = await dbGetAll();
+      const all = await storeGetAll('records');
       const rec = all.find(r => r.id === id);
       if (!rec) return;
-      document.getElementById('manualTitle').textContent = 'Edit Attendance Record';
+      document.getElementById('manualTitle').textContent = 'Edit Punch Record';
       document.getElementById('editRecId').value = rec.id;
       document.getElementById('mDate').value = rec.date || '';
       document.getElementById('mIn').value = rec.inTime || '';
@@ -1461,18 +2487,17 @@
       const loc = document.getElementById('mLoc').value.trim();
       if (!date) { showToast('Date select karein', true); return; }
 
-      const all = await dbGetAll();
-      let existing = id ? all.find(r => r.id === id) : null;
-      const normTime = (t) => t ? (t.length === 5 ? t + ':00' : t) : '';
-      const iT = normTime(inTime);
-      const oT = normTime(outTime);
+      const all = await storeGetAll('records');
+      const existing = id ? all.find(r => r.id === id) : null;
+      const norm = t => t ? (t.length === 5 ? t + ':00' : t) : '';
+      const iT = norm(inTime), oT = norm(outTime);
       const inTs = iT ? new Date(`${date}T${iT}`).getTime() : null;
       let outTs = oT ? new Date(`${date}T${oT}`).getTime() : null;
       if (inTs && outTs && outTs < inTs) outTs += 86400000;
 
       const rec = {
         ...(existing || {}),
-        id: existing ? existing.id : 'rec_' + Date.now(),
+        id: existing ? existing.id : 'rec_' + date + '_' + Date.now(),
         date,
         inTime: iT,
         inTs,
@@ -1480,105 +2505,543 @@
         outTs,
         inLocation: loc,
         outLocation: loc,
-        durationMs: (inTs && outTs) ? Math.max(0, outTs - inTs) : 0
+        durationMs: (inTs && outTs) ? Math.max(0, outTs - inTs) : 0,
+        updatedAt: Date.now()
       };
 
-      await dbPut(rec);
+      await storeDelete('leaves', date);
+      deleteLeaveFromCloud(date);
+      await storePut('records', rec);
+      pushRecordToCloud(rec);
       closeModal('manualModal');
-      await updateDutyStatus();
-      await renderRecords();
-      showToast('Record saved!');
+      await renderAllViews();
+
+      const holMap = getActiveHolidayMap();
+      if (holMap[date] && inTs && outTs) {
+        showToast('Holiday Worked saved! +1 Leave Credited 🎉');
+      } else {
+        showToast('Punch saved!');
+      }
     }
 
-    async function getExportRows() {
-      const monthVal = document.getElementById('monthFilter').value;
-      const shiftHrs = parseFloat(document.getElementById('shiftHours').value || '8');
-      const emp = document.getElementById('empName').value.trim() || 'Employee';
-      const all = await dbGetAll();
-      const filtered = all
-        .filter(r => !monthVal || (r.date && r.date.startsWith(monthVal)))
-        .sort((a, b) => (a.date + (a.inTime || '')).localeCompare(b.date + (b.inTime || '')));
+    // =========================================================================
+    // 10. LIVE CLOCK & 9H DUTY / OVERTIME TIMER
+    // =========================================================================
+    function refreshDutyPill() {
+      const pill = document.getElementById('dutyPill');
+      const txt = document.getElementById('dutyText');
+      pill.classList.remove('duty-on', 'duty-ot');
+      if (activeInTs) {
+        const elapsed = Date.now() - activeInTs;
+        const shiftMs = getShiftHours() * 3600000;
+        if (elapsed > shiftMs) {
+          pill.classList.add('duty-ot');
+          txt.textContent = 'OT +' + formatTimer(elapsed - shiftMs);
+        } else {
+          pill.classList.add('duty-on');
+          txt.textContent = 'On Duty ' + formatTimer(elapsed);
+        }
+      } else {
+        txt.textContent = 'Off Duty';
+      }
+    }
 
-      let totalMs = 0;
-      const rows = filtered.map((r, idx) => {
-        const dObj = new Date(r.date + 'T00:00:00');
-        const dayName = isNaN(dObj) ? '' : DAYS[dObj.getDay()];
-        const hrsDec = r.durationMs ? +(r.durationMs / 3600000).toFixed(2) : 0;
-        const ot = hrsDec > shiftHrs ? +(hrsDec - shiftHrs).toFixed(2) : 0;
-        totalMs += (r.durationMs || 0);
+    setInterval(() => {
+      document.getElementById('ovTime').textContent = formatStampDate(new Date());
+      if (activeInTs) refreshDutyPill();
+    }, 1000);
+
+    // =========================================================================
+    // 11. CLEAN MULTI-SHEET EXCEL (.xlsx), CORPORATE PDF (.pdf) & CSV EXPORT
+    // =========================================================================
+    async function buildReportDataset() {
+      const state = await computeFullState();
+      const monthVal = document.getElementById('monthFilter').value || 'All';
+      const shiftHrs = getShiftHours();
+      const emp = document.getElementById('empName').value.trim() || 'Employee';
+      const company = document.getElementById('companyName').value.trim() || 'iFusion Netlogics Pvt Ltd.';
+      const timeline = buildMonthTimeline(monthVal === 'All' ? '' : monthVal, state).reverse(); // chronological
+
+      let totalMs = 0, totalOtMs = 0, workingDays = 0, holidaysAuto = 0, holidaysWorked = 0;
+      const rows = timeline.map((it, idx) => {
+        const hrsDec = it.durationMs ? +(it.durationMs / 3600000).toFixed(2) : 0;
+        const otDec = it.otMs ? +(it.otMs / 3600000).toFixed(2) : 0;
+        if (it.kind === 'punch') {
+          workingDays++;
+          totalMs += it.durationMs;
+          totalOtMs += it.otMs;
+          if (it.status === 'Holiday Worked') holidaysWorked++;
+        } else if (it.kind === 'holiday') {
+          holidaysAuto++;
+        }
         return {
           'S.No': idx + 1,
           'Employee': emp,
-          'Date': r.date,
-          'Day': dayName,
-          'Punch IN': r.inTime || '-',
-          'Punch OUT': r.outTime || '-',
-          'Working Duration': r.durationMs ? formatDuration(r.durationMs) : (r.inTs && !r.outTs ? 'On Duty' : '0h 0m'),
-          'Total Hours': hrsDec,
-          'Overtime (Hrs)': ot,
-          'Location': r.inLocation || r.outLocation || '-'
+          'Date': it.date,
+          'Day': getDayName(it.date),
+          'Status': it.status,
+          'Punch IN': it.inTime || '-',
+          'Punch OUT': it.outTime || '-',
+          'Working Duration': it.kind === 'punch' ? formatDuration(it.durationMs) : '-',
+          'Worked (Hrs)': hrsDec,
+          'Shift (Hrs)': it.kind === 'punch' ? shiftHrs : 0,
+          'Overtime Duration': it.otMs > 0 ? formatDuration(it.otMs) : '-',
+          'OT (Hrs)': otDec,
+          'Photos': it.kind === 'punch' ? ((it.inPhoto ? 'IN ' : '') + (it.outPhoto ? 'OUT' : '')).trim() || '-' : '-',
+          'Location / Remarks': it.kind === 'punch' ? (it.remark ? `${it.remark} | ${it.location}` : it.location) : it.remark
         };
       });
-      return { rows, totalMs, monthVal: monthVal || 'All' };
+
+      return { state, monthVal, shiftHrs, emp, company, rows, totalMs, totalOtMs, workingDays, holidaysAuto, holidaysWorked };
     }
 
     async function exportExcel() {
-      const { rows, totalMs, monthVal } = await getExportRows();
-      if (!rows.length) { showToast('Export karne ke liye koi data nahi hai', true); return; }
-      if (typeof XLSX === 'undefined') {
-        showToast('Offline mode: CSV download ho rahi hai');
-        exportCSV();
+      const ds = await buildReportDataset();
+      if (!ds.rows.length) { showToast('Export ke liye koi data nahi hai', true); return; }
+      if (typeof XLSX === 'undefined') { showToast('Offline mode: CSV download ho rahi hai'); exportCSV(); return; }
+
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Attendance & Overtime
+      const attRows = [...ds.rows, {
+        'S.No': '', 'Employee': 'TOTAL', 'Date': ds.monthVal, 'Day': '',
+        'Status': `${ds.workingDays} Working Days`, 'Punch IN': '', 'Punch OUT': '',
+        'Working Duration': formatDuration(ds.totalMs),
+        'Worked (Hrs)': +(ds.totalMs / 3600000).toFixed(2),
+        'Shift (Hrs)': +(ds.workingDays * ds.shiftHrs).toFixed(2),
+        'Overtime Duration': formatDuration(ds.totalOtMs),
+        'OT (Hrs)': +(ds.totalOtMs / 3600000).toFixed(2),
+        'Photos': '', 'Location / Remarks': `Holidays Auto: ${ds.holidaysAuto}, Holiday Worked: ${ds.holidaysWorked}`
+      }];
+      const ws1 = XLSX.utils.json_to_sheet(attRows);
+      ws1['!cols'] = [
+        { wch: 6 }, { wch: 16 }, { wch: 12 }, { wch: 6 }, { wch: 16 },
+        { wch: 11 }, { wch: 11 }, { wch: 16 }, { wch: 12 }, { wch: 11 },
+        { wch: 16 }, { wch: 10 }, { wch: 10 }, { wch: 38 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws1, 'Attendance');
+
+      // Sheet 2: Leave Balance Summary & Ledger
+      const b = ds.state.balances;
+      const leaveSummary = [
+        { 'Leave Category': 'Paid Leave (PL)', 'Quota / Earned': b.paidQuota, 'Used': b.paidUsed, 'Available Balance': b.paidRem },
+        { 'Leave Category': 'Sick Leave (SL)', 'Quota / Earned': b.sickQuota, 'Used': b.sickUsed, 'Available Balance': b.sickRem },
+        { 'Leave Category': 'Holiday Comp-Off (Worked on Holiday)', 'Quota / Earned': b.compEarned, 'Used': b.compUsed, 'Available Balance': b.compRem },
+        { 'Leave Category': 'TOTAL AVAILABLE LEAVES', 'Quota / Earned': b.paidQuota + b.sickQuota + b.compEarned, 'Used': b.paidUsed + b.sickUsed + b.compUsed, 'Available Balance': b.totalAvail }
+      ];
+      const ws2 = XLSX.utils.json_to_sheet(leaveSummary);
+      const leaveLedger = ds.state.leaves.sort((a, x) => a.date.localeCompare(x.date)).map((l, i) => ({
+        'S.No': i + 1, 'Date': l.date, 'Day': getDayName(l.date), 'Leave Type': l.type, 'Reason': l.reason || '-'
+      }));
+      if (leaveLedger.length) {
+        XLSX.utils.sheet_add_json(ws2, leaveLedger, { origin: 'A7' });
+      }
+      ws2['!cols'] = [{ wch: 36 }, { wch: 16 }, { wch: 12 }, { wch: 20 }, { wch: 32 }];
+      XLSX.utils.book_append_sheet(wb, ws2, 'Leave_Balance');
+
+      // Sheet 3: 2027 Holiday List
+      const holRows = getAllHolidays().map((h, i) => ({
+        'Sl.No': i + 1,
+        'Holiday': h.name,
+        'Date': h.date,
+        'Day': getDayName(h.date),
+        'Category': h.type.toUpperCase(),
+        'My Status': ds.state.holidayWorkedDates.has(h.date) ? 'Holiday Worked (+1 Comp-Off)' : 'Holiday',
+        'Remarks': h.remark || ''
+      }));
+      const ws3 = XLSX.utils.json_to_sheet(holRows);
+      ws3['!cols'] = [{ wch: 7 }, { wch: 24 }, { wch: 13 }, { wch: 11 }, { wch: 13 }, { wch: 28 }, { wch: 44 }];
+      XLSX.utils.book_append_sheet(wb, ws3, 'Holidays_2027');
+
+      XLSX.writeFile(wb, `WorkStamp_Attendance_${ds.monthVal}.xlsx`);
+      showToast('Clean 3-sheet Excel downloaded!');
+    }
+
+    async function exportPDF() {
+      const ds = await buildReportDataset();
+      if (!ds.rows.length) { showToast('PDF ke liye koi data nahi hai', true); return; }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF library load nahi hui (Internet check karein)', true);
         return;
       }
 
-      const totalHrs = +(totalMs / 3600000).toFixed(2);
-      rows.push({
-        'S.No': '',
-        'Employee': '',
-        'Date': 'TOTAL',
-        'Day': '',
-        'Punch IN': '',
-        'Punch OUT': '',
-        'Working Duration': formatDuration(totalMs),
-        'Total Hours': totalHrs,
-        'Overtime (Hrs)': +rows.reduce((s, r) => s + (r['Overtime (Hrs)'] || 0), 0).toFixed(2),
-        'Location': ''
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+      const b = ds.state.balances;
+
+      // Top Corporate Header Bar
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 842, 68, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text(`${ds.company} — Monthly Attendance & Leave Report`, 36, 30);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(203, 213, 225);
+      doc.text(`Employee: ${ds.emp}   |   Period: ${ds.monthVal}   |   Standard Shift: ${ds.shiftHrs} Hrs/Day   |   Generated: ${formatStampDate(new Date())}`, 36, 50);
+
+      // KPI Summary Table
+      doc.autoTable({
+        startY: 82,
+        head: [['Working Days', 'Total Worked', 'Total Overtime (OT)', 'Holidays (Auto / Worked)', 'Paid Leave Bal', 'Sick Leave Bal', 'Holiday Comp-Off Bal']],
+        body: [[
+          String(ds.workingDays),
+          `${formatDuration(ds.totalMs)} (${(ds.totalMs / 3600000).toFixed(2)}h)`,
+          `${formatDuration(ds.totalOtMs)} (${(ds.totalOtMs / 3600000).toFixed(2)}h)`,
+          `${ds.holidaysAuto} Auto / ${ds.holidaysWorked} Worked`,
+          `${b.paidRem} / ${b.paidQuota} (Used ${b.paidUsed})`,
+          `${b.sickRem} / ${b.sickQuota} (Used ${b.sickUsed})`,
+          `${b.compRem} Left (Earned ${b.compEarned})`
+        ]],
+        theme: 'grid',
+        headStyles: { fillColor: [37, 99, 235], textColor: 255, fontSize: 9, halign: 'center' },
+        bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center', textColor: [15, 23, 42] },
+        margin: { left: 36, right: 36 }
       });
 
-      const ws = XLSX.utils.json_to_sheet(rows);
-      ws['!cols'] = [
-        { wch: 6 }, { wch: 18 }, { wch: 13 }, { wch: 8 },
-        { wch: 12 }, { wch: 12 }, { wch: 17 }, { wch: 13 }, { wch: 15 }, { wch: 36 }
-      ];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-      XLSX.writeFile(wb, `WorkStamp_Attendance_${monthVal}.xlsx`);
-      showToast('Excel downloaded!');
+      // Attendance Details Table
+      const tableBody = ds.rows.map(r => [
+        r['S.No'], r['Date'], r['Day'], r['Status'],
+        r['Punch IN'], r['Punch OUT'], r['Working Duration'],
+        r['Overtime Duration'], r['Photos'], r['Location / Remarks']
+      ]);
+
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 14,
+        head: [['#', 'Date', 'Day', 'Status', 'Punch IN', 'Punch OUT', 'Worked', 'OT (>9h)', 'Photo', 'Location / Remarks']],
+        body: tableBody,
+        theme: 'striped',
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 8.5 },
+        bodyStyles: { fontSize: 8.2, textColor: [30, 41, 59] },
+        columnStyles: {
+          0: { cellWidth: 26 },
+          1: { cellWidth: 66 },
+          2: { cellWidth: 34 },
+          3: { cellWidth: 82, fontStyle: 'bold' },
+          4: { cellWidth: 56 },
+          5: { cellWidth: 56 },
+          6: { cellWidth: 56 },
+          7: { cellWidth: 56 },
+          8: { cellWidth: 42 },
+          9: { cellWidth: 'auto' }
+        },
+        didParseCell: function(data) {
+          if (data.section === 'body' && data.column.index === 3) {
+            const val = data.cell.raw;
+            if (val === 'Holiday') data.cell.styles.textColor = [126, 34, 206];
+            else if (val === 'Holiday Worked') data.cell.styles.textColor = [180, 83, 9];
+            else if (val === 'Paid Leave') data.cell.styles.textColor = [8, 145, 178];
+            else if (val === 'Sick Leave') data.cell.styles.textColor = [220, 38, 38];
+            else if (val === 'Present') data.cell.styles.textColor = [5, 150, 105];
+          }
+          if (data.section === 'body' && data.column.index === 7 && data.cell.raw !== '-') {
+            data.cell.styles.textColor = [180, 83, 9];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        },
+        margin: { left: 36, right: 36 }
+      });
+
+      // Leave History Table (if any leaves taken)
+      const allLeaves = [...ds.state.leaves].sort((a, x) => a.date.localeCompare(x.date));
+      if (allLeaves.length) {
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 16,
+          head: [['Consumed Leave Date', 'Day', 'Leave Type', 'Reason / Note']],
+          body: allLeaves.map(l => [l.date, getDayName(l.date), l.type, l.reason || '-']),
+          theme: 'grid',
+          headStyles: { fillColor: [126, 34, 206], textColor: 255, fontSize: 8.5 },
+          bodyStyles: { fontSize: 8.5 },
+          margin: { left: 36, right: 36 }
+        });
+      }
+
+      doc.save(`WorkStamp_Report_${ds.monthVal}.pdf`);
+      showToast('Clean PDF report downloaded!');
     }
 
     async function exportCSV() {
-      const { rows, monthVal } = await getExportRows();
-      if (!rows.length) { showToast('Export karne ke liye koi data nahi hai', true); return; }
-      const headers = Object.keys(rows[0]);
+      const ds = await buildReportDataset();
+      if (!ds.rows.length) { showToast('Export ke liye koi data nahi hai', true); return; }
+      const headers = Object.keys(ds.rows[0]);
       const csv = [
         headers.join(','),
-        ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
+        ...ds.rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
       ].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, `WorkStamp_Attendance_${monthVal}.csv`);
+      triggerDownload(url, `WorkStamp_Attendance_${ds.monthVal}.csv`);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('CSV downloaded!');
     }
 
-    // ---------- BACKUP & RESTORE ----------
+    // =========================================================================
+    // 12. CLOUD LOGIN & REAL-TIME SYNC (Firebase Auth + Firestore)
+    // =========================================================================
+    function checkUrlForCloudConfig() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fbParam = params.get('fb');
+        if (fbParam) {
+          const decoded = atob(decodeURIComponent(fbParam));
+          const parsed = JSON.parse(decoded);
+          if (parsed.apiKey && parsed.projectId) {
+            localStorage.setItem('ws_fb_config_v3', JSON.stringify(parsed));
+            window.history.replaceState({}, document.title, window.location.pathname);
+            showToast('Cloud config auto-loaded! Ab login karein.');
+          }
+        }
+      } catch (e) {}
+    }
+
+    function initFirebaseFromStorage() {
+      const raw = localStorage.getItem('ws_fb_config_v3');
+      if (!raw) {
+        updateCloudUI(false, null);
+        return;
+      }
+      document.getElementById('fbConfigInput').value = raw;
+      if (typeof firebase === 'undefined') return;
+      try {
+        const cfg = JSON.parse(raw);
+        if (!firebase.apps.length) {
+          fbApp = firebase.initializeApp(cfg);
+        } else {
+          fbApp = firebase.app();
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        document.getElementById('fbSetupDetails').open = false;
+
+        fbAuth.onAuthStateChanged(async (user) => {
+          currentUser = user;
+          updateCloudUI(true, user);
+          if (user) {
+            startRealtimeListeners(user.uid);
+            await syncNow(false);
+          } else {
+            stopRealtimeListeners();
+          }
+        });
+      } catch (err) {
+        showToast('Invalid Firebase config JSON', true);
+        updateCloudUI(false, null);
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const txt = document.getElementById('fbConfigInput').value.trim();
+      try {
+        const cfg = JSON.parse(txt);
+        if (!cfg.apiKey || !cfg.projectId) throw new Error('apiKey aur projectId zaroori hai');
+        localStorage.setItem('ws_fb_config_v3', JSON.stringify(cfg));
+        showToast('Cloud connected! Ab Email/Password se Login karein.');
+        location.reload();
+      } catch (e) {
+        showToast('Valid JSON paste karein: {"apiKey":"...","projectId":"..."}', true);
+      }
+    }
+
+    function resetFirebaseConfig() {
+      if (!confirm('Cloud config disconnect karein? Local data safe rahega.')) return;
+      localStorage.removeItem('ws_fb_config_v3');
+      location.reload();
+    }
+
+    function copyMagicSetupLink() {
+      const raw = localStorage.getItem('ws_fb_config_v3');
+      if (!raw) { showToast('Pehle Firebase Config save karein', true); return; }
+      const encoded = encodeURIComponent(btoa(raw));
+      const base = window.location.origin + window.location.pathname;
+      const url = `${base}?fb=${encoded}`;
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('Magic Link copied! PC Chrome ya Phone me open karein.');
+      }).catch(() => {
+        prompt('Copy this link for PC Chrome / Phone:', url);
+      });
+    }
+
+    async function firebaseSignUp() {
+      if (!fbAuth) { showToast('Pehle Firebase Config connect karein', true); return; }
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPass').value;
+      if (!email || pass.length < 6) { showToast('Valid email aur min 6-char password dalein', true); return; }
+      try {
+        await fbAuth.createUserWithEmailAndPassword(email, pass);
+        showToast('Account created & Cloud Sync started!');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function firebaseSignIn() {
+      if (!fbAuth) { showToast('Pehle Firebase Config connect karein', true); return; }
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPass').value;
+      if (!email || !pass) { showToast('Email aur Password dalein', true); return; }
+      try {
+        await fbAuth.signInWithEmailAndPassword(email, pass);
+        showToast('Login successful! Data sync ho raha hai...');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function firebaseLogout() {
+      if (fbAuth) await fbAuth.signOut();
+      showToast('Logged out');
+    }
+
+    function updateCloudUI(configured, user) {
+      const badge = document.getElementById('cloudStatusBadge');
+      const topBtn = document.getElementById('topSyncBtn');
+      const topTxt = document.getElementById('topSyncText');
+      const inBox = document.getElementById('authLoggedInBox');
+      const formBox = document.getElementById('authFormBox');
+      const sTitle = document.getElementById('sideUserTitle');
+      const sSub = document.getElementById('sideUserSub');
+
+      if (!configured) {
+        badge.className = 'badge b-restricted';
+        badge.textContent = 'Not Configured';
+        topBtn.classList.remove('sync-ok');
+        topTxt.textContent = 'Local';
+        inBox.style.display = 'none';
+        formBox.style.display = 'none';
+        sTitle.textContent = 'Local Mode';
+        sSub.textContent = 'Connect Cloud Sync to view live punches & photos on PC Chrome.';
+      } else if (!user) {
+        badge.className = 'badge b-onduty';
+        badge.textContent = 'Ready to Login';
+        topBtn.classList.remove('sync-ok');
+        topTxt.textContent = 'Login';
+        inBox.style.display = 'none';
+        formBox.style.display = 'block';
+        sTitle.textContent = 'Cloud Ready';
+        sSub.textContent = 'Sign in with Email & Password to sync Mobile & PC.';
+      } else {
+        badge.className = 'badge b-present';
+        badge.textContent = 'Synced Live';
+        topBtn.classList.add('sync-ok');
+        topTxt.textContent = 'Synced';
+        inBox.style.display = 'block';
+        formBox.style.display = 'none';
+        document.getElementById('loggedInEmail').textContent = user.email;
+        sTitle.textContent = user.email;
+        sSub.textContent = 'Real-time Cloud Sync Active';
+      }
+    }
+
+    function stopRealtimeListeners() {
+      if (unsubRecs) { unsubRecs(); unsubRecs = null; }
+      if (unsubLeaves) { unsubLeaves(); unsubLeaves = null; }
+      if (unsubMeta) { unsubMeta(); unsubMeta = null; }
+    }
+
+    function startRealtimeListeners(uid) {
+      stopRealtimeListeners();
+      if (!fbDb) return;
+      const base = fbDb.collection('users').doc(uid);
+
+      unsubRecs = base.collection('records').onSnapshot(async (snap) => {
+        for (const ch of snap.docChanges()) {
+          if (ch.type === 'removed') await storeDelete('records', ch.doc.id);
+          else await storePut('records', ch.doc.data());
+        }
+        await renderAllViews();
+      }, () => {});
+
+      unsubLeaves = base.collection('leaves').onSnapshot(async (snap) => {
+        for (const ch of snap.docChanges()) {
+          if (ch.type === 'removed') await storeDelete('leaves', ch.doc.id);
+          else await storePut('leaves', ch.doc.data());
+        }
+        await renderAllViews();
+      }, () => {});
+
+      unsubMeta = base.collection('meta').doc('settings').onSnapshot(async (docSnap) => {
+        if (docSnap.exists) {
+          const d = docSnap.data();
+          if (d.prefs) localStorage.setItem('ws_prefs_v3', JSON.stringify(d.prefs));
+          if (d.customHolidays) localStorage.setItem('ws_custom_holidays_v3', JSON.stringify(d.customHolidays));
+          loadSettings();
+          await renderAllViews();
+        }
+      }, () => {});
+    }
+
+    function pushRecordToCloud(rec) {
+      if (!fbDb || !currentUser) return;
+      fbDb.collection('users').doc(currentUser.uid).collection('records').doc(rec.id).set(rec).catch(() => {});
+    }
+    function deleteRecordFromCloud(id) {
+      if (!fbDb || !currentUser) return;
+      fbDb.collection('users').doc(currentUser.uid).collection('records').doc(id).delete().catch(() => {});
+    }
+    function pushLeaveToCloud(lv) {
+      if (!fbDb || !currentUser) return;
+      fbDb.collection('users').doc(currentUser.uid).collection('leaves').doc(lv.date).set(lv).catch(() => {});
+    }
+    function deleteLeaveFromCloud(dateStr) {
+      if (!fbDb || !currentUser) return;
+      fbDb.collection('users').doc(currentUser.uid).collection('leaves').doc(dateStr).delete().catch(() => {});
+    }
+    function pushMetaToCloud() {
+      if (!fbDb || !currentUser) return;
+      const prefs = JSON.parse(localStorage.getItem('ws_prefs_v3') || '{}');
+      const customHolidays = getCustomHolidays();
+      fbDb.collection('users').doc(currentUser.uid).collection('meta').doc('settings')
+        .set({ prefs, customHolidays, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+    }
+
+    async function syncNow(showMsg = true) {
+      if (!fbDb || !currentUser) {
+        if (showMsg) showToast('Pehle Cloud Login karein', true);
+        return;
+      }
+      try {
+        const uid = currentUser.uid;
+        const base = fbDb.collection('users').doc(uid);
+
+        // Push local records & leaves up
+        const localRecs = await storeGetAll('records');
+        for (const r of localRecs) {
+          await base.collection('records').doc(r.id).set(r, { merge: true });
+        }
+        const localLeaves = await storeGetAll('leaves');
+        for (const l of localLeaves) {
+          await base.collection('leaves').doc(l.date).set(l, { merge: true });
+        }
+        pushMetaToCloud();
+
+        // Pull cloud records & leaves down
+        const rSnap = await base.collection('records').get();
+        for (const d of rSnap.docs) await storePut('records', d.data());
+        const lSnap = await base.collection('leaves').get();
+        for (const d of lSnap.docs) await storePut('leaves', d.data());
+
+        document.getElementById('lastSyncText').textContent = 'Last Synced: ' + formatStampDate(new Date());
+        await renderAllViews();
+        if (showMsg) showToast('Cloud Sync Complete! ✅');
+      } catch (err) {
+        if (showMsg) showToast('Sync error: Firestore rules check karein', true);
+      }
+    }
+
+    // =========================================================================
+    // 13. OFFLINE BACKUP / RESTORE & NAVIGATION
+    // =========================================================================
     async function backupJSON() {
-      const all = await dbGetAll();
-      const blob = new Blob([JSON.stringify(all)], { type: 'application/json' });
+      const payload = {
+        version: 3,
+        exportedAt: new Date().toISOString(),
+        records: await storeGetAll('records'),
+        leaves: await storeGetAll('leaves'),
+        prefs: JSON.parse(localStorage.getItem('ws_prefs_v3') || '{}'),
+        customHolidays: getCustomHolidays()
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, `WorkStamp_Backup_${formatYMD(new Date())}.json`);
+      triggerDownload(url, `WorkStampPro_Backup_${formatYMD(new Date())}.json`);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Backup downloaded!');
+      showToast('Full backup downloaded!');
     }
 
     function restoreJSON(e) {
@@ -1587,14 +3050,16 @@
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
-          const items = JSON.parse(ev.target.result);
-          if (!Array.isArray(items)) throw new Error();
-          for (const item of items) {
-            if (item.id) await dbPut(item);
-          }
-          await updateDutyStatus();
-          await renderRecords();
-          showToast(`${items.length} records restored!`);
+          const data = JSON.parse(ev.target.result);
+          const recs = Array.isArray(data) ? data : (data.records || []);
+          const lvs = Array.isArray(data) ? [] : (data.leaves || []);
+          for (const r of recs) { if (r.id) await storePut('records', r); }
+          for (const l of lvs) { if (l.date) await storePut('leaves', l); }
+          if (data.prefs) localStorage.setItem('ws_prefs_v3', JSON.stringify(data.prefs));
+          if (data.customHolidays) localStorage.setItem('ws_custom_holidays_v3', JSON.stringify(data.customHolidays));
+          loadSettings();
+          await renderAllViews();
+          showToast(`Restored ${recs.length} punches & ${lvs.length} leaves!`);
         } catch {
           showToast('Invalid backup file', true);
         }
@@ -1604,29 +3069,30 @@
     }
 
     async function clearAllData() {
-      if (!confirm('Kya aap sara attendance data delete karna chahte hain?')) return;
-      await dbClear();
-      await updateDutyStatus();
-      await renderRecords();
-      showToast('All data cleared');
+      if (!confirm('Kya aap local phone/browser ka sara data clear karna chahte hain?')) return;
+      await storeClear('records');
+      await storeClear('leaves');
+      await renderAllViews();
+      showToast('Local data cleared');
     }
 
-    // ---------- TABS & PWA INSTALL ----------
-    function switchTab(name, btn) {
+    function switchTab(name) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (name === 'records') renderRecords();
-      if (name === 'camera') syncOverlayFontSize();
+      const panel = document.getElementById('tab-' + name);
+      if (panel) panel.classList.add('active');
+      document.querySelectorAll('.nav-btn, .side-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === name);
+      });
+      if (name === 'camera') setTimeout(syncOverlayFontSize, 50);
+      if (name === 'records' || name === 'leaves' || name === 'holidays') renderAllViews();
     }
 
+    // PWA Install Banner
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
       document.getElementById('installBanner').style.display = 'flex';
     });
-
     document.getElementById('installBtn').addEventListener('click', async () => {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
@@ -1634,26 +3100,24 @@
       deferredPrompt = null;
       document.getElementById('installBanner').style.display = 'none';
     });
-
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
-    // ---------- BOOT ----------
+    // =========================================================================
+    // 14. BOOT SEQUENCE
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', async () => {
+      checkUrlForCloudConfig();
       await initDB();
       loadSettings();
       const now = new Date();
       document.getElementById('monthFilter').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
       document.getElementById('ovTime').textContent = formatStampDate(now);
-      await updateDutyStatus();
+      await renderAllViews();
+      initFirebaseFromStorage();
       startCamera();
-      // Auto-fetch live GPS on launch if unlocked
-      if (!isLocationLocked) {
-        detectGPS(false);
-      }
+      if (!isLocationLocked) detectGPS(false);
     });
   </script>
 </body>

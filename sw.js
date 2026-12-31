@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workstamp-v2.0';
+const CACHE_NAME = 'workstamp-pro-v3.0';
 const ASSETS = [
   './',
   './index.html',
@@ -28,7 +28,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Only cache same-origin app assets, never interfere with live GPS/Geocoding APIs
   if (url.origin === location.origin) {
     event.respondWith(
       fetch(event.request)
